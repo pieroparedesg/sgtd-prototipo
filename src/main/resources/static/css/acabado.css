@@ -495,3 +495,7 @@ dialog[open] .tray-doc { animation: tray-viaje 2.2s ease-in-out .6s infinite; }
 @keyframes pista-entra { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .pista-vistas { animation: none; } }
 @media (max-width: 720px) { .vistas-tit { flex-basis: 100%; } .pista-vistas::before { left: 40px; } }
+
+/* Ancho de página: en monitores grandes el contenido aprovecha más espacio (cabecera, franja y tarjetas alineadas) */
+.ancho { max-width: 1440px; }
+@media (min-width: 1600px) { .ancho { padding-left: 32px; padding-right: 32px; } }
