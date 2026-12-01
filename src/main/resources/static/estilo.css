@@ -78,3 +78,9 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 header nav .sesion { margin: 0 0 0 auto; display: flex; align-items: center; gap: 10px; color: #c9d6ea; font-size: 13px; }
 header nav .sesion button { padding: 4px 12px; font-size: 13px; }
 @media (max-width: 640px) { header nav .sesion { margin-left: 0; width: 100%; } header nav .sesion button { width: auto; } }
+
+/* Formulario de usuarios */
+.formulario { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; align-items: end; background: #fff; border: 1px solid var(--borde); border-radius: 6px; padding: 16px; }
+.formulario label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 14px; }
+.formulario input, .formulario select { font: inherit; padding: 8px; border: 1px solid #b6c0cc; border-radius: 4px; background: #fff; }
+td form { margin: 0; }

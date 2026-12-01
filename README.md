@@ -39,14 +39,21 @@ mvn spring-boot:run
 Abrir <http://localhost:8080>. En el primer arranque se cargan áreas, tipos de trámite, reglas de derivación y
 expedientes de ejemplo.
 
-### Inicio de sesión (RF13, usuarios de demostración)
+### Inicio de sesión y usuarios (RF13, RF14)
+Los usuarios viven en la tabla `usuario` (`id`, `email` único, `nombre_completo`, `clave_hash` BCrypt, `rol`, `activo`).
+Se crean al arrancar si la tabla está vacía:
+
 | Usuario | Contraseña | Rol | Permisos |
 |---|---|---|---|
 | `rosa@muni-losolivos.example` | `Mesa2026!` | MESA_PARTES | Consulta y deriva |
 | `carlos@muni-losolivos.example` | `Area2026!` | AREA | Solo consulta (derivar responde 403) |
+| `admin@muni-losolivos.example` | `Admin2026!` | ADMIN | Gestiona usuarios en `/admin/usuarios` (no deriva: 403) |
 
-Las contraseñas se guardan como hash BCrypt (`SeguridadConfig`). El campo "Realizado por" del historial usa al
-funcionario autenticado (se busca por correo en la tabla `funcionario`). `/api/iot/**` no usa login: solo el token `X-Device-Token`.
+- `/admin/usuarios` (solo ADMIN, enlace "Usuarios" en la barra): listar, crear (email, nombre, contraseña, rol) y
+  activar/desactivar. No hay borrado ni edición; el administrador no puede desactivarse a sí mismo. Un usuario inactivo no inicia sesión.
+- Los demás roles reciben 403 en `/admin/**`.
+- "Realizado por" del historial usa al funcionario autenticado (por correo en `funcionario`; si no existe, el nombre completo de su cuenta).
+- `/api/iot/**` no usa login: solo el token `X-Device-Token`.
 
 ### Escenarios de prueba manual
 - Derivar `EXP-2026-0001` (flujo básico, notifica al destinatario).
@@ -60,7 +67,7 @@ funcionario autenticado (se busca por correo en la tabla `funcionario`). `/api/i
 ```bash
 mvn test
 ```
-Ejecuta las 71 pruebas (unitarias con repositorios en memoria e integración con H2; no se usa MySQL).
+Ejecuta las 80 pruebas (unitarias con repositorios en memoria e integración con H2; no se usa MySQL).
 JaCoCo genera el reporte en `target/site/jacoco/index.html` (ábralo en el navegador).
 Cobertura de líneas global ~89 %; `ServicioDerivacion` al 100 % de líneas y ramas.
 
@@ -68,19 +75,19 @@ Cobertura de líneas global ~89 %; `ServicioDerivacion` al 100 % de líneas y ra
 
 | Paquete | Capa | Contenido |
 |---|---|---|
-| `web` | Presentación | `ExpedienteController` (HTML/Thymeleaf), `IoTController` (API REST), `ConfiguracionSgtd` (beans), `SeguridadConfig` (Spring Security), `Formato` |
-| `servicio` | Aplicación | `ServicioDerivacion` (caso de uso), `ServicioNotificaciones`, `ServicioRecepcion`, `TimerScheduler`, `IndicadorPlazos`, resultados y errores |
-| `dominio` | Dominio | `Expediente`, `Area`, `Funcionario`, `Movimiento`, `Notificacion`, `ReglaDerivacion`, etc. |
+| `web` | Presentación | `ExpedienteController` (HTML/Thymeleaf), `IoTController` (API REST), `ConfiguracionSgtd` (beans), `UsuarioAdminController`, `SeguridadConfig` y `UsuariosDetailsService` (Spring Security), `Formato` |
+| `servicio` | Aplicación | `ServicioDerivacion` (caso de uso), `ServicioNotificaciones`, `ServicioRecepcion`, `ServicioUsuarios`, `TimerScheduler`, `IndicadorPlazos`, resultados y errores |
+| `dominio` | Dominio | `Expediente`, `Area`, `Funcionario`, `Movimiento`, `Notificacion`, `ReglaDerivacion`, `Usuario`, `RolUsuario`, etc. |
 | `estado` | Patrón State | `EstadoExpediente` y sus estados: Registrado, En trámite, Observado, Resuelto |
 | `estrategia` | Patrón Strategy | `EstrategiaDerivacion`: por ruta, licencia, reclamo, acceso a información |
 | `observador` | Patrón Observer | `ObservadorDerivacion`: `RegistroHistorial`, `NotificadorDestinatario`, `ColaNotificaciones`, `CanalNotificacion` |
-| `repositorio` | Puertos | Interfaces `IRepositorio*` usadas por los servicios |
-| `persistencia` | Adaptadores | Entidades JPA, repositorios Spring Data y adaptadores `Repositorio*Jpa`, `DatosIniciales` |
+| `repositorio` | Puertos | Interfaces `IRepositorio*` (incluye `IRepositorioUsuarios`) usadas por los servicios |
+| `persistencia` | Adaptadores | Entidades JPA, repositorios Spring Data y adaptadores `Repositorio*Jpa`, `DatosIniciales`, `UsuariosIniciales` |
 | `infraestructura` | Infraestructura | `CanalSimulado` (canal de notificación simulado) |
 
 En `src/test/java/.../infraestructura` están los dobles de prueba (repositorios y transacción en memoria,
 reloj manual y `EscenarioDemo`), que no forman parte de la aplicación.
 
 ## Alcance
-Solo el caso de uso de derivación y la API IoT. Fuera del alcance: gestión de usuarios (solo hay dos de demostración), y registrar, observar o
+Solo el caso de uso de derivación y la API IoT. Fuera del alcance: recuperar o cambiar contraseñas, editar usuarios, cierre por inactividad, y registrar, observar o
 resolver expedientes desde la interfaz.

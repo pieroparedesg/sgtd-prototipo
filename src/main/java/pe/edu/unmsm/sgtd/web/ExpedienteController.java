@@ -9,6 +9,7 @@ import pe.edu.unmsm.sgtd.persistencia.FuncionarioJpa;
 import pe.edu.unmsm.sgtd.repositorio.IRepositorioAlertas;
 import pe.edu.unmsm.sgtd.repositorio.IRepositorioExpedientes;
 import pe.edu.unmsm.sgtd.repositorio.IRepositorioNotificaciones;
+import pe.edu.unmsm.sgtd.repositorio.IRepositorioUsuarios;
 import pe.edu.unmsm.sgtd.servicio.ErrorDerivacionException;
 import pe.edu.unmsm.sgtd.servicio.ResultadoDerivacion;
 import pe.edu.unmsm.sgtd.servicio.ServicioDerivacion;
@@ -37,13 +38,14 @@ public class ExpedienteController {
     private final TimerScheduler timer;
     private final Catalogo catalogo;
     private final FuncionarioJpa funcionarios;
+    private final IRepositorioUsuarios usuarios;
     private final Clock reloj;
 
     public ExpedienteController(IRepositorioExpedientes expedientes, ServicioDerivacion servicio,
                                 IRepositorioNotificaciones notificaciones, IRepositorioAlertas alertas, CanalSimulado canal,
-                                ColaNotificaciones cola, TimerScheduler timer, Catalogo catalogo, FuncionarioJpa funcionarios, Clock reloj) {
+                                ColaNotificaciones cola, TimerScheduler timer, Catalogo catalogo, FuncionarioJpa funcionarios, IRepositorioUsuarios usuarios, Clock reloj) {
         this.expedientes = expedientes; this.servicio = servicio; this.notificaciones = notificaciones; this.alertas = alertas;
-        this.canal = canal; this.cola = cola; this.timer = timer; this.catalogo = catalogo; this.funcionarios = funcionarios; this.reloj = reloj;
+        this.canal = canal; this.cola = cola; this.timer = timer; this.catalogo = catalogo; this.funcionarios = funcionarios; this.usuarios = usuarios; this.reloj = reloj;
     }
 
     @GetMapping("/")
@@ -109,8 +111,10 @@ public class ExpedienteController {
         return "redirect:/notificaciones";
     }
 
-    /** Funcionario autenticado (RF13): el nombre de usuario es su correo en la tabla funcionario. */
+    /** Funcionario autenticado: se busca por correo; si no existe en funcionario, se usa el nombre de su cuenta de usuario. */
     private Funcionario operador(Authentication auth) {
-        return catalogo.funcionario(funcionarios.findByCorreo(auth.getName()).orElseThrow());
+        return funcionarios.findByCorreo(auth.getName()).map(catalogo::funcionario)
+                .orElseGet(() -> new Funcionario(usuarios.buscarPorEmail(auth.getName()).orElseThrow().nombreCompleto(),
+                        auth.getName(), "Funcionario de Mesa de Partes", null));
     }
 }

@@ -7,6 +7,9 @@ import pe.edu.unmsm.sgtd.observador.RegistroHistorial;
 import pe.edu.unmsm.sgtd.repositorio.IRepositorioAlertas;
 import pe.edu.unmsm.sgtd.repositorio.IRepositorioExpedientes;
 import pe.edu.unmsm.sgtd.repositorio.IRepositorioNotificaciones;
+import pe.edu.unmsm.sgtd.repositorio.IRepositorioUsuarios;
+import pe.edu.unmsm.sgtd.servicio.ServicioUsuarios;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import pe.edu.unmsm.sgtd.servicio.IndicadorPlazos;
 import pe.edu.unmsm.sgtd.servicio.ServicioDerivacion;
 import pe.edu.unmsm.sgtd.servicio.ServicioRecepcion;
@@ -43,4 +46,5 @@ public class ConfiguracionSgtd {
 
     @Bean ServicioRecepcion servicioRecepcion(IRepositorioExpedientes repo, Clock reloj) { return new ServicioRecepcion(repo, reloj); }
     @Bean IndicadorPlazos indicadorPlazos(IRepositorioExpedientes repo, Clock reloj) { return new IndicadorPlazos(repo, reloj); }
+    @Bean ServicioUsuarios servicioUsuarios(IRepositorioUsuarios repo, PasswordEncoder encoder) { return new ServicioUsuarios(repo, encoder::encode); }
 }
