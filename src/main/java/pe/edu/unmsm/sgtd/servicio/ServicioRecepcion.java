@@ -37,9 +37,7 @@ public class ServicioRecepcion {
             if (ACCION.equals(ultimo.accion()))
                 return new ResultadoRecepcion(Estado.YA_REGISTRADA, numero, nombreArea, "La recepción ya estaba registrada");
         }
-        String estado = e.getEstado().getNombre();
-        e.agregarMovimiento(new Movimiento(LocalDateTime.now(reloj), ACCION, estado, estado,
-                e.getAreaActual(), e.getAreaActual(), dispositivo));
+        e.registrarRecepcionFisica(ACCION, dispositivo, LocalDateTime.now(reloj));
         repo.guardar(e);
         return new ResultadoRecepcion(Estado.REGISTRADA, numero, nombreArea, "Recepción registrada");
     }

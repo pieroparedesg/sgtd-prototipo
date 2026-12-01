@@ -17,7 +17,9 @@ import org.springframework.security.web.session.InvalidSessionStrategy;
 
 /**
  * RF13/RF14/RNF03: inicio de sesión por formulario con las cuentas de la tabla usuario.
- * MESA_PARTES puede operar (derivar); AREA solo consulta; ADMIN gestiona usuarios (/admin/**).
+ * MESA_PARTES y AREA pueden derivar (el servicio verifica además que el expediente esté en el área del funcionario);
+ * las demás operaciones (canal, reintentos, revisión de plazos) son de MESA_PARTES; ADMIN gestiona usuarios (/admin/**)
+ * y no deriva. Cada acceso denegado (403) queda registrado (RNF02).
  * La sesión expira por inactividad (sgtd.sesion.inactividad-minutos, ver application.properties) y la persona
  * vuelve al login con el aviso correspondiente. La API IoT va en una cadena aparte, sin sesión: solo el token X-Device-Token.
  * El nombre de usuario es el email de la cuenta.
@@ -25,6 +27,7 @@ import org.springframework.security.web.session.InvalidSessionStrategy;
 @Configuration
 public class SeguridadConfig {
     public static final String MESA_PARTES = "MESA_PARTES";
+    public static final String AREA = "AREA";
     public static final String ADMIN = "ADMIN";
     private static final String COOKIE_SESION = "JSESSIONID";
 
@@ -41,12 +44,18 @@ public class SeguridadConfig {
 
     @Bean
     @Order(2)
-    SecurityFilterChain filtros(HttpSecurity http) throws Exception {
+    SecurityFilterChain filtros(HttpSecurity http, AuditoriaAccesos auditoria) throws Exception {
         http.authorizeHttpRequests(a -> a
                         .requestMatchers("/css/**", "/js/**", "/img/**", "/login").permitAll()
                         .requestMatchers("/admin/**").hasRole(ADMIN)
+                        .requestMatchers(HttpMethod.POST, "/expedientes/*/derivar").hasAnyRole(MESA_PARTES, AREA)
                         .requestMatchers(HttpMethod.POST, "/**").hasRole(MESA_PARTES)
                         .anyRequest().authenticated())
+                .exceptionHandling(x -> x.accessDeniedHandler((request, response, ex) -> {
+                    String usuario = request.getUserPrincipal() == null ? "anónimo" : request.getUserPrincipal().getName();
+                    auditoria.registrarDenegado(usuario, request.getMethod() + " " + request.getRequestURI(), "rol sin permiso");
+                    response.sendError(403);
+                }))
                 .formLogin(f -> f.loginPage("/login"))
                 .logout(l -> l.logoutSuccessUrl("/login?logout").deleteCookies(COOKIE_SESION))
                 .sessionManagement(s -> s.invalidSessionStrategy(sesionInvalida()));

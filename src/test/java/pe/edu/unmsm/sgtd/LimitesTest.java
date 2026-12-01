@@ -33,7 +33,7 @@ class LimitesTest {
     private void conDiasRestantes(String num, int dias) {
         LocalDate recepcionFecha = LocalDate.of(2026, 12, 10).plusDays(dias - 15);
         Expediente e = s.nuevoExpediente(num, s.reclamo, false, recepcionFecha);
-        e.derivar(s.serviciosPublicos); s.expedientes.guardar(e);
+        e.derivar(s.serviciosPublicos, "Prueba", s.ahora()); s.expedientes.guardar(e);
     }
 
     // ---- Umbral de alerta de plazo (3 días): valores 4 | 3 | 0 | -1

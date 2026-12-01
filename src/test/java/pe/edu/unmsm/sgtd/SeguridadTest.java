@@ -4,6 +4,9 @@ import pe.edu.unmsm.sgtd.dominio.Expediente;
 import pe.edu.unmsm.sgtd.repositorio.IRepositorioExpedientes;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -11,7 +14,10 @@ import org.springframework.security.test.context.support.WithUserDetails;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
+import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.authenticated;
@@ -25,6 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional
+@ExtendWith(OutputCaptureExtension.class)
 class SeguridadTest {
     static final String MESA = "rosa@muni-losolivos.example";
     static final String AREA = "carlos@muni-losolivos.example";
@@ -46,12 +53,14 @@ class SeguridadTest {
         mvc.perform(formLogin().user(MESA).password("incorrecta")).andExpect(redirectedUrl("/login?error"));
     }
 
-    @Test @WithUserDetails(AREA) @DisplayName("SE03 AREA puede consultar pero no derivar (403)")
-    void areaNoDeriva() throws Exception {
+    @Test @WithUserDetails(AREA) @DisplayName("SE03 AREA consulta, pero no deriva un expediente de otra área (AREA_NO_AUTORIZADA)")
+    void areaNoDeriva(CapturedOutput salida) throws Exception {
         mvc.perform(get("/")).andExpect(status().isOk());
         mvc.perform(get("/expedientes/EXP-2026-0001")).andExpect(status().isOk());
-        mvc.perform(post(DERIVAR).with(csrf())).andExpect(status().isForbidden());
+        mvc.perform(post(DERIVAR).with(csrf())).andExpect(redirectedUrl("/expedientes/EXP-2026-0001"))
+                .andExpect(flash().attribute("error", containsString("AREA_NO_AUTORIZADA")));
         assertEquals("Registrado", expedientes.buscarPorNumero("EXP-2026-0001").orElseThrow().getEstado().getNombre());
+        assertTrue(salida.getOut().contains("ACCESO_DENEGADO usuario=" + AREA));       // RNF02: queda registrado
     }
 
     @Test @WithUserDetails(MESA) @DisplayName("SE04 MESA_PARTES deriva y el historial registra al usuario autenticado")
@@ -66,5 +75,19 @@ class SeguridadTest {
     void apiIotSinLogin() throws Exception {
         mvc.perform(get("/api/iot/led")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/iot/led").header("X-Device-Token", "token-de-prueba")).andExpect(status().isOk());
+    }
+
+    @Test @WithUserDetails(AREA) @DisplayName("SE06 FA01 AREA re-deriva un expediente de su propia área")
+    void areaDerivaLoSuyo() throws Exception {
+        mvc.perform(post("/expedientes/EXP-2026-0009/derivar").with(csrf())).andExpect(flash().attribute("ok", containsString("Asesoría Legal")));
+        Expediente e = expedientes.buscarPorNumero("EXP-2026-0009").orElseThrow();
+        assertEquals("Asesoría Legal", e.getAreaActual().getNombre());
+        assertEquals("Carlos Mendoza Rojas", e.getHistorial().get(e.getHistorial().size() - 1).realizadoPor());
+    }
+
+    @Test @WithUserDetails(AREA) @DisplayName("SE07 RNF02 Una operación sin permiso de rol responde 403 y queda registrada")
+    void denegadoSeRegistra(CapturedOutput salida) throws Exception {
+        mvc.perform(post("/plazos/verificar").with(csrf())).andExpect(status().isForbidden());
+        assertTrue(salida.getOut().contains("ACCESO_DENEGADO usuario=" + AREA + " recurso=POST /plazos/verificar"));
     }
 }

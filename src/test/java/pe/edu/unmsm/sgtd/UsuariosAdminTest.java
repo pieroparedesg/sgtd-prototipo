@@ -135,20 +135,19 @@ class UsuariosAdminTest {
 
     @Test @DisplayName("UA10 El admin cambia el rol de una cuenta y esta pasa a tener los permisos del nuevo rol")
     void adminCambiaRol() throws Exception {
-        String derivar = "/expedientes/EXP-2026-0001/derivar";
         MockHttpSession carlos = iniciarSesion(AREA, "Area2026!");
-        mvc.perform(post(derivar).with(csrf()).session(carlos)).andExpect(status().isForbidden());   // AREA no deriva
+        mvc.perform(get("/admin/usuarios").session(carlos)).andExpect(status().isForbidden());   // AREA no administra
 
         MockHttpSession admin = iniciarSesion(ADMIN, "Admin2026!");
         Long id = usuarios.buscarPorEmail(AREA).orElseThrow().id();
-        mvc.perform(post("/admin/usuarios/" + id + "/rol").with(csrf()).session(admin).param("rol", "MESA_PARTES"))
+        mvc.perform(post("/admin/usuarios/" + id + "/rol").with(csrf()).session(admin).param("rol", "ADMIN"))
                 .andExpect(redirectedUrl("/admin/usuarios"))
-                .andExpect(flash().attribute("ok", containsString("MESA_PARTES")));
-        assertEquals(RolUsuario.MESA_PARTES, usuarios.buscarPorEmail(AREA).orElseThrow().rol());
+                .andExpect(flash().attribute("ok", containsString("ADMIN")));
+        assertEquals(RolUsuario.ADMIN, usuarios.buscarPorEmail(AREA).orElseThrow().rol());
 
         MockHttpSession nueva = iniciarSesion(AREA, "Area2026!");   // el nuevo rol rige desde el siguiente inicio de sesión
-        mvc.perform(post(derivar).with(csrf()).session(nueva)).andExpect(redirectedUrl("/expedientes/EXP-2026-0001"));
-        mvc.perform(get("/admin/usuarios").session(nueva)).andExpect(status().isForbidden());
+        mvc.perform(get("/admin/usuarios").session(nueva)).andExpect(status().isOk());
+        mvc.perform(post("/expedientes/EXP-2026-0009/derivar").with(csrf()).session(nueva)).andExpect(status().isForbidden()); // ADMIN no deriva
     }
 
     @Test @DisplayName("UA11 El admin no puede quitarse a sí mismo el rol ADMIN")

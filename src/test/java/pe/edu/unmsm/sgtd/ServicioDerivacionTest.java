@@ -50,7 +50,7 @@ class ServicioDerivacionTest {
     void reDerivacion() {
         s.nuevoExpediente("EXP-004", s.reclamo, false);
         s.servicio.derivarExpediente("EXP-004", s.operador);
-        ResultadoDerivacion r = s.servicio.derivarExpediente("EXP-004", s.operador);
+        ResultadoDerivacion r = s.servicio.derivarExpediente("EXP-004", s.de(s.serviciosPublicos));   // la re-deriva su área
         assertEquals("Secretaría General", r.areaDestino().getNombre());
         Expediente e = actual("EXP-004");
         assertEquals("En trámite", e.getEstado().getNombre());
@@ -74,17 +74,17 @@ class ServicioDerivacionTest {
     void estadoObservado() {
         s.nuevoExpediente("EXP-006", s.reclamo, false);
         s.servicio.derivarExpediente("EXP-006", s.operador);
-        Expediente e = actual("EXP-006"); e.observar("Falta copia del DNI"); s.expedientes.guardar(e);
+        Expediente e = actual("EXP-006"); e.observar("Falta copia del DNI", "Prueba", s.ahora()); s.expedientes.guardar(e);
         ErrorDerivacionException ex = assertThrows(ErrorDerivacionException.class, () -> s.servicio.derivarExpediente("EXP-006", s.operador));
         assertEquals(CodigoError.ESTADO_NO_VALIDO, ex.getCodigo());
-        assertEquals(1, actual("EXP-006").getHistorial().size());
+        assertEquals(2, actual("EXP-006").getHistorial().size());   // derivación + observación; el rechazo no agrega nada
     }
 
     @Test @DisplayName("CP07 FE01 Expediente Resuelto no puede derivarse")
     void estadoResuelto() {
         s.nuevoExpediente("EXP-007", s.reclamo, false);
         s.servicio.derivarExpediente("EXP-007", s.operador);
-        Expediente e = actual("EXP-007"); e.resolver(); s.expedientes.guardar(e);
+        Expediente e = actual("EXP-007"); e.resolver("Prueba", s.ahora()); s.expedientes.guardar(e);
         ErrorDerivacionException ex = assertThrows(ErrorDerivacionException.class, () -> s.servicio.derivarExpediente("EXP-007", s.operador));
         assertEquals(CodigoError.ESTADO_NO_VALIDO, ex.getCodigo());
     }
@@ -93,7 +93,7 @@ class ServicioDerivacionTest {
     void sinRegla() {
         s.nuevoExpediente("EXP-008", s.acceso, false);
         s.servicio.derivarExpediente("EXP-008", s.operador);   // ya está en Secretaría General, sin paso siguiente
-        ErrorDerivacionException ex = assertThrows(ErrorDerivacionException.class, () -> s.servicio.derivarExpediente("EXP-008", s.operador));
+        ErrorDerivacionException ex = assertThrows(ErrorDerivacionException.class, () -> s.servicio.derivarExpediente("EXP-008", s.de(s.secretaria)));
         assertEquals(CodigoError.REGLA_NO_DISPONIBLE, ex.getCodigo());
         assertEquals(1, actual("EXP-008").getHistorial().size());
     }
@@ -102,7 +102,7 @@ class ServicioDerivacionTest {
     void licenciaSinPasoLegal() {
         s.nuevoExpediente("EXP-009", s.licencia, false);
         s.servicio.derivarExpediente("EXP-009", s.operador);
-        ErrorDerivacionException ex = assertThrows(ErrorDerivacionException.class, () -> s.servicio.derivarExpediente("EXP-009", s.operador));
+        ErrorDerivacionException ex = assertThrows(ErrorDerivacionException.class, () -> s.servicio.derivarExpediente("EXP-009", s.de(s.licencias)));
         assertEquals(CodigoError.REGLA_NO_DISPONIBLE, ex.getCodigo());
     }
 
@@ -110,7 +110,7 @@ class ServicioDerivacionTest {
     void licenciaConOpinionLegal() {
         s.nuevoExpediente("EXP-010", s.licencia, true);
         s.servicio.derivarExpediente("EXP-010", s.operador);
-        assertEquals("Asesoría Legal", s.servicio.derivarExpediente("EXP-010", s.operador).areaDestino().getNombre());
+        assertEquals("Asesoría Legal", s.servicio.derivarExpediente("EXP-010", s.de(s.licencias)).areaDestino().getNombre());
     }
 
     @Test @DisplayName("CP11 FE03 Error al confirmar: se revierte y no queda derivación incompleta")
@@ -138,7 +138,6 @@ class ServicioDerivacionTest {
     void observadorPosteriorFalla() {
         s.nuevoExpediente("EXP-014", s.reclamo, false);
         s.servicio.agregarObservador(new pe.edu.unmsm.sgtd.observador.ObservadorDerivacion() {
-            @Override public Momento momento() { return Momento.DESPUES_DE_CONFIRMAR; }
             @Override public void alDerivar(pe.edu.unmsm.sgtd.dominio.EventoDerivacion ev) { throw new IllegalStateException("cola caída"); }
         });
         pe.edu.unmsm.sgtd.servicio.ResultadoDerivacion r = s.servicio.derivarExpediente("EXP-014", s.operador);
@@ -151,5 +150,39 @@ class ServicioDerivacionTest {
     void noExiste() {
         ErrorDerivacionException ex = assertThrows(ErrorDerivacionException.class, () -> s.servicio.derivarExpediente("EXP-999", s.operador));
         assertEquals(CodigoError.EXPEDIENTE_NO_ENCONTRADO, ex.getCodigo());
+    }
+
+    @Test @DisplayName("CP15 Un funcionario de otra área no puede derivar el expediente: AREA_NO_AUTORIZADA, sin cambios")
+    void otraArea() {
+        s.nuevoExpediente("EXP-015", s.reclamo, false);
+        s.servicio.derivarExpediente("EXP-015", s.operador);                    // queda en Servicios Públicos
+        ErrorDerivacionException ex = assertThrows(ErrorDerivacionException.class,
+                () -> s.servicio.derivarExpediente("EXP-015", s.operador));      // Mesa de Partes ya no lo tiene
+        assertEquals(CodigoError.AREA_NO_AUTORIZADA, ex.getCodigo());
+        assertEquals(s.serviciosPublicos, actual("EXP-015").getAreaActual());
+        assertEquals(1, actual("EXP-015").getHistorial().size());
+    }
+
+    @Test @DisplayName("CP16 RNF09 Canal lento: la derivación responde dentro del límite y la notificación queda pendiente")
+    void canalLento() {
+        EscenarioDemo lento = new EscenarioDemo(java.time.Duration.ofMillis(300));
+        lento.canal.setDemoraMs(1500);
+        lento.nuevoExpediente("EXP-016", lento.reclamo, false);
+        long inicio = System.nanoTime();
+        ResultadoDerivacion r = lento.servicio.derivarExpediente("EXP-016", lento.operador);
+        long ms = (System.nanoTime() - inicio) / 1_000_000;
+        assertTrue(ms < 1000, "La derivación tardó " + ms + " ms");
+        assertTrue(r.notificacionPendiente());
+        assertEquals("En trámite", lento.expedientes.buscarPorNumero("EXP-016").orElseThrow().getEstado().getNombre());
+        assertEquals(1, lento.notificaciones.pendientes().size());       // guardada antes del intento: no se pierde
+    }
+
+    @Test @DisplayName("CP17 Un funcionario sin área asignada no puede derivar: AREA_NO_AUTORIZADA")
+    void funcionarioSinArea() {
+        s.nuevoExpediente("EXP-017", s.reclamo, false);
+        Funcionario sinArea = new Funcionario("Cuenta sin área", "sinarea@muni-losolivos.example", "Funcionario", null);
+        ErrorDerivacionException ex = assertThrows(ErrorDerivacionException.class, () -> s.servicio.derivarExpediente("EXP-017", sinArea));
+        assertEquals(CodigoError.AREA_NO_AUTORIZADA, ex.getCodigo());
+        assertEquals("Registrado", actual("EXP-017").getEstado().getNombre());
     }
 }

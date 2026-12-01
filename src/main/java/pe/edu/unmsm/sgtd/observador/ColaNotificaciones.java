@@ -7,7 +7,10 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
 
-/** Cola de pendientes (RNF10): hasta 3 reintentos, uno cada 5 minutos. */
+/**
+ * Cola de pendientes (RNF10): hasta 3 reintentos, uno cada 5 minutos. Una notificación que agota sus reintentos
+ * pasa a FALLIDA y queda visible en la pantalla de notificaciones para su atención manual; no se borra.
+ */
 public class ColaNotificaciones {
     public static final int MAX_REINTENTOS = 3;
     public static final Duration INTERVALO = Duration.ofMinutes(5);
@@ -17,9 +20,14 @@ public class ColaNotificaciones {
 
     public ColaNotificaciones(IRepositorioNotificaciones repo, Clock reloj) { this.repo = repo; this.reloj = reloj; }
 
-    /** Deja constancia de una notificación entregada en el primer intento. */
-    public void registrarEnviada(Notificacion n) { repo.guardar(n); }
+    /** Marca como entregada una notificación que ya estaba guardada en la cola. */
+    public void marcarEnviada(Notificacion n) {
+        n.setEstadoEnvio(EstadoEnvio.ENVIADA);
+        n.setProximoIntento(null);
+        repo.guardar(n);
+    }
 
+    /** Guarda la notificación como PENDIENTE; si el primer intento falla, el reintento toca a los 5 minutos. */
     public void encolar(Notificacion n) {
         n.setEstadoEnvio(EstadoEnvio.PENDIENTE);
         n.setProximoIntento(LocalDateTime.now(reloj).plus(INTERVALO));

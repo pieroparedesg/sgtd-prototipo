@@ -2,7 +2,7 @@
 
 Sistema de Gestión de Trámite Documentario de la Municipalidad Distrital de Los Olivos.
 Implementa un único caso de uso: **Derivar expediente y notificar al destinatario**, con los patrones State,
-Strategy y Observer (RNF05 y RNF10), más una API IoT de recepción.
+Strategy y Observer (RNF05, RNF09 y RNF10), más una API IoT de recepción.
 
 Stack: Java 21, Spring Boot 3.3, Spring Data JPA, Thymeleaf, MySQL. Pruebas: JUnit 5 + H2 en memoria.
 
@@ -37,7 +37,10 @@ mvn spring-boot:run
 ```
 
 Abrir <http://localhost:8080>. En el primer arranque se cargan áreas, tipos de trámite, reglas de derivación y
-expedientes de ejemplo.
+expedientes de ejemplo (EXP-2026-0001 a EXP-2026-0009).
+
+> Si ya tenían una base `sgtd` de una versión anterior, bórrenla (`DROP DATABASE sgtd;`) antes de arrancar:
+> la tabla `regla_derivacion` tiene ahora la columna `condicionada` y los datos iniciales solo se cargan con la base vacía.
 
 ### Inicio de sesión y usuarios (RF13, RF14)
 Los usuarios viven en la tabla `usuario` (`id`, `email` único, `nombre_completo`, `clave_hash` BCrypt, `rol`, `activo`).
@@ -45,8 +48,8 @@ Se crean al arrancar si la tabla está vacía:
 
 | Usuario | Contraseña | Rol | Permisos |
 |---|---|---|---|
-| `rosa@muni-losolivos.example` | `Mesa2026!` | MESA_PARTES | Consulta y deriva |
-| `carlos@muni-losolivos.example` | `Area2026!` | AREA | Solo consulta (derivar responde 403) |
+| `rosa@muni-losolivos.example` | `Mesa2026!` | MESA_PARTES | Consulta y deriva los expedientes de Mesa de Partes; revisa plazos y reintenta notificaciones |
+| `carlos@muni-losolivos.example` | `Area2026!` | AREA | Consulta y re-deriva los expedientes de su área, Licencias y Fiscalización (FA01) |
 | `admin@muni-losolivos.example` | `Admin2026!` | ADMIN | Gestiona usuarios en `/admin/usuarios` (no deriva: 403) |
 
 - `/admin/usuarios` (solo ADMIN, enlace "Usuarios" en la barra): listar, crear (email, nombre, contraseña, rol) y
@@ -54,7 +57,7 @@ Se crean al arrancar si la tabla está vacía:
 - **Cambio de rol:** en cada fila hay un selector (MESA_PARTES, AREA, ADMIN) y el botón "Cambiar". Se valida el rol y el administrador
   no puede quitarse a sí mismo el rol ADMIN. El nuevo rol rige desde el siguiente inicio de sesión de esa cuenta.
 - Los demás roles reciben 403 en `/admin/**`.
-- "Realizado por" del historial usa al funcionario autenticado (por correo en `funcionario`; si no existe, el nombre completo de su cuenta).
+- Cada cuenta operativa se asocia a su funcionario por el correo (`funcionario.correo` = `usuario.email`); "Realizado por" del historial es ese funcionario. Una cuenta sin funcionario asociado no puede derivar.
 - `/api/iot/**` no usa login ni sesión: solo el token `X-Device-Token`.
 
 ### Cierre de sesión por inactividad (RNF03)
@@ -74,28 +77,38 @@ Las pruebas usan 1 minuto (`application-test.properties`).
 - "Simular canal NO disponible" y derivar `EXP-2026-0002`: la notificación queda `PENDIENTE`; luego
   "Restablecer canal" y "Reintentar pendientes" (pasa a `ENVIADA`).
 - `EXP-2026-0005` (Observado) no permite derivar (`ESTADO_NO_VALIDO`).
-- `EXP-2026-0007` (fin de ruta) devuelve `REGLA_NO_DISPONIBLE`.
-- Notificaciones y alertas > "Revisar plazos ahora" (`EXP-2026-0004` vence en 2 días).
+- Como Carlos (Licencias): derivar `EXP-2026-0009` (licencia con opinión legal) la re-deriva a Asesoría Legal (FA01).
+- Como Carlos: derivar `EXP-2026-0008` (licencia sin opinión legal, fin de ruta) devuelve `REGLA_NO_DISPONIBLE` (FE02).
+- Como Rosa: abrir `EXP-2026-0004` (está en Servicios Públicos): el botón Derivar queda deshabilitado; un POST directo
+  devuelve `AREA_NO_AUTORIZADA` y queda en el registro `sgtd.auditoria` (RNF02).
+- Notificaciones y alertas > "Revisar plazos ahora" (`EXP-2026-0004` vence en 2 días). Esta revisión también corre sola
+  (`sgtd.plazos.cron`, cada hora de 8 a 18 h en días hábiles) y la cola de pendientes se revisa cada minuto.
+
+### Ejecución programada y tiempo de respuesta (PN4, RNF09, RNF10)
+- `TareasProgramadas` agenda el control de plazos y la revisión de la cola (`sgtd.programacion.activa=true`).
+- La derivación espera como máximo `sgtd.notificacion.limite-ms` (2000 ms) el primer intento de envío; si el canal no
+  responde, la notificación, que ya estaba guardada como `PENDIENTE`, se reintenta hasta 3 veces cada 5 minutos.
+  Al agotar los reintentos queda `FALLIDA` y visible en la pantalla de notificaciones.
 
 ## Pruebas y cobertura
 ```bash
 mvn test
 ```
-Ejecuta las 87 pruebas (unitarias con repositorios en memoria e integración con H2; no se usa MySQL).
+Ejecuta las 98 pruebas (unitarias con repositorios en memoria e integración con H2; no se usa MySQL).
 JaCoCo genera el reporte en `target/site/jacoco/index.html` (ábralo en el navegador).
-Cobertura de líneas global ~89 %; `ServicioDerivacion` al 100 % de líneas y ramas.
+Cobertura global: 93,6 % de instrucciones, 77,3 % de ramas y 93,5 % de líneas; `ServicioDerivacion` al 100 % de líneas y ramas.
 
 ## Estructura de paquetes (`pe.edu.unmsm.sgtd`) y capas
 
 | Paquete | Capa | Contenido |
 |---|---|---|
-| `web` | Presentación | `ExpedienteController` (HTML/Thymeleaf), `IoTController` (API REST), `ConfiguracionSgtd` (beans), `UsuarioAdminController`, `LoginController`, `SeguridadConfig` y `UsuariosDetailsService` (Spring Security), `Formato` |
+| `web` | Presentación | `ExpedienteController` y `NotificacionController` (HTML/Thymeleaf), `IoTController` (API REST), `ConfiguracionSgtd` (beans), `TareasProgramadas`, `AuditoriaAccesos`, `UsuarioAdminController`, `LoginController`, `SeguridadConfig` y `UsuariosDetailsService` (Spring Security), `Formato` |
 | `servicio` | Aplicación | `ServicioDerivacion` (caso de uso), `ServicioNotificaciones`, `ServicioRecepcion`, `ServicioUsuarios`, `TimerScheduler`, `IndicadorPlazos`, resultados y errores |
 | `dominio` | Dominio | `Expediente`, `Area`, `Funcionario`, `Movimiento`, `Notificacion`, `ReglaDerivacion`, `Usuario`, `RolUsuario`, etc. |
 | `estado` | Patrón State | `EstadoExpediente` y sus estados: Registrado, En trámite, Observado, Resuelto |
-| `estrategia` | Patrón Strategy | `EstrategiaDerivacion`: por ruta, licencia, reclamo, acceso a información |
-| `observador` | Patrón Observer | `ObservadorDerivacion`: `RegistroHistorial`, `NotificadorDestinatario`, `ColaNotificaciones`, `CanalNotificacion` |
-| `repositorio` | Puertos | Interfaces `IRepositorio*` (incluye `IRepositorioUsuarios`) usadas por los servicios |
+| `estrategia` | Patrón Strategy (+ Template Method) | `EstrategiaDerivacion`; `DerivacionPorRuta` (ruta secuencial según las reglas, para reclamo y acceso a la información) y `DerivacionLicencia` (redefine el gancho `aplica` para el paso condicionado a opinión legal) |
+| `observador` | Patrón Observer | `ObservadorDerivacion`: `NotificadorDestinatario`; `ColaNotificaciones`, `EnvioConLimite`, `CanalNotificacion`. El historial lo registra el propio `Expediente` (GRASP Creador) |
+| `repositorio` | Puertos | Interfaces `IRepositorio*` (incluye `IRepositorioUsuarios` e `IRepositorioFuncionarios`) usadas por los servicios y controladores |
 | `persistencia` | Adaptadores | Entidades JPA, repositorios Spring Data y adaptadores `Repositorio*Jpa`, `DatosIniciales`, `UsuariosIniciales` |
 | `infraestructura` | Infraestructura | `CanalSimulado` (canal de notificación simulado) |
 
@@ -106,7 +119,7 @@ reloj manual y `EscenarioDemo`), que no forman parte de la aplicación.
 Plantillas Thymeleaf en `src/main/resources/templates` (con `fragments/cabecera.html` e `fragments/iconos.html`), estilos en
 `static/css/estilo.css`, scripts en `static/js` (`expedientes.js`: búsqueda y filtros; `derivar.js`: modal de confirmación) e imágenes en
 `static/img`. `DatosComunesVista` aporta a la cabecera la cuenta autenticada y el número de notificaciones pendientes. Las etiquetas de
-rol están en `messages.properties`. El diseño de referencia está en `src/docs/diseno`.
+rol están en `messages.properties`. El diseño de referencia está en `docs/diseno`.
 
 ## Alcance
 Solo el caso de uso de derivación y la API IoT. Fuera del alcance: recuperar o cambiar contraseñas, editar otros datos de los usuarios, borrar usuarios, y registrar, observar o

@@ -16,7 +16,7 @@ class TimerSchedulerTest {
 
     private void enTramite(String num, TipoTramite t, LocalDate recepcion) {
         Expediente e = s.nuevoExpediente(num, t, false, recepcion);
-        e.derivar(s.serviciosPublicos); s.expedientes.guardar(e);
+        e.derivar(s.serviciosPublicos, "Prueba", s.ahora()); s.expedientes.guardar(e);
     }
 
     @Test @DisplayName("CP20 Plazo próximo a vencer (2 días): genera alerta y la entrega al responsable del área")
