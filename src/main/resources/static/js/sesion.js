@@ -55,6 +55,7 @@
     var restan = Math.max(0, Math.ceil((vence - Date.now()) / 1000));
     var txt = dos(Math.floor(restan / 60)) + ':' + dos(restan % 60);
     tiempo.textContent = txt;
+    cont.style.setProperty('--resto', (restan / TOTAL).toFixed(4));   // barra de tiempo restante
     var ahoraCritico = restan <= AVISO;
     if (ahoraCritico && !critico) {
       critico = true;

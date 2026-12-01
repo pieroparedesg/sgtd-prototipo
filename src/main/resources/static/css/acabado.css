@@ -155,3 +155,32 @@ nav.tabs::after {
 .pagina > main.contenido { margin-bottom: 36px; }
 @media (max-width: 960px) { .pagina::after { height: 46px; background-size: auto 42px, auto; } }
 
+
+/* ---------- Cabecera: menos celeste a la derecha ---------- */
+.cab { background: linear-gradient(90deg, #fff 0%, #fff 50%, #F1F6FC 100%); }
+.cab::before { opacity: .55; }
+.cab::after { opacity: .45; }
+
+/* ---------- Chips de la cabecera: sesión, usuario y salir ---------- */
+.sesion, .chip-usuario, .btn-salir { background: #fff; border: 1px solid #CBD6E4; border-radius: 2px; box-shadow: 0 1px 2px rgba(15, 35, 70, .08); }
+
+.sesion { position: relative; height: 52px; padding: 0 14px 0 12px; gap: 10px; overflow: hidden; }
+.sesion > .ico { color: var(--azul); }
+.sesion-txt { display: flex; flex-direction: column; line-height: 1.1; }
+.sesion-txt small { font-size: 11px; font-weight: 700; color: var(--texto-2); letter-spacing: .01em; }
+.sesion-txt b { font-size: 17px; color: var(--azul-osc); }
+.sesion-barra { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #E6ECF4; }
+.sesion-barra i { display: block; height: 100%; width: calc(var(--resto, 1) * 100%); background: var(--azul); transition: width 1s linear; }
+.sesion.critico .sesion-barra i { background: var(--naranja); }
+.sesion.critico .sesion-txt b, .sesion.critico > .ico { color: #B45309; }
+
+.chip-usuario { position: relative; height: 52px; padding: 4px 16px 4px 5px; gap: 12px; border-left: 3px solid var(--azul); }
+.chip-usuario img { width: 42px; height: 42px; border: 1px solid #CBD6E4; background: #EEF3FA; }
+.chip-usuario .en-linea { position: absolute; left: 37px; bottom: 5px; width: 11px; height: 11px; background: #1E9E57; border: 2px solid #fff; border-radius: 50%; }
+.chip-usuario .quien span { display: inline-flex; align-items: center; gap: 6px; }
+.chip-usuario .quien span::before { content: ''; width: 7px; height: 7px; background: var(--naranja); flex: none; }
+
+.btn-salir { height: 52px; padding: 0 14px 0 8px; gap: 10px; font-size: 15px; color: var(--azul-osc); }
+.btn-salir .ic-salir { width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; background: #E8F0FA; color: var(--azul); transition: background-color .15s, color .15s; }
+.btn-salir:hover { background: var(--azul); border-color: var(--azul); color: #fff; }
+.btn-salir:hover .ic-salir { background: rgba(255, 255, 255, .18); color: #fff; }

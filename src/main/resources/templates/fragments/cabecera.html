@@ -36,18 +36,20 @@
         <div class="sesion" id="sesion" th:if="${sesionMinutos != null}" aria-live="off"
              th:attr="data-minutos=${sesionMinutos},data-login=@{/login},data-renovar=@{/}">
           <svg th:replace="~{fragments/iconos :: reloj(16)}"></svg>
-          <span>Sesión <b class="num" id="sesion-tiempo">--:--</b></span>
+          <span class="sesion-txt"><small>Cierra por inactividad en</small><b class="num" id="sesion-tiempo">--:--</b></span>
+          <span class="sesion-barra" aria-hidden="true"><i></i></span>
           <button type="button" class="act" id="sesion-extender" hidden>Extender sesión</button>
           <span class="solo-lector" id="sesion-aviso" role="status"></span>
         </div>
-        <div class="chip-usuario" th:if="${usuarioActual != null}">
+        <div class="chip-usuario" th:if="${usuarioActual != null}" title="Sesión iniciada">
           <!-- Regla del avatar (único lugar): si el primer nombre termina en "a" → mujer; si no → hombre. -->
           <img th:with="primero=${#strings.toLowerCase(#strings.arraySplit(usuarioActual.nombreCompleto, ' ')[0])}"
                th:src="${#strings.endsWith(primero, 'a')} ? @{/img/avatar-mujer.svg} : @{/img/avatar-hombre.svg}" alt="">
+          <span class="en-linea" aria-hidden="true"></span>
           <div class="quien"><b th:text="${usuarioActual.nombreCompleto}">Nombre</b><span th:text="#{'rol.' + ${usuarioActual.rol.name()}}">Rol</span></div>
         </div>
         <form class="salir" th:action="@{/logout}" method="post">
-          <button type="submit" class="act borde"><svg th:replace="~{fragments/iconos :: salir(18)}"></svg>Salir</button>
+          <button type="submit" class="act borde btn-salir"><span class="ic-salir"><svg th:replace="~{fragments/iconos :: salir(18)}"></svg></span>Salir</button>
         </form>
       </div>
     </div>
