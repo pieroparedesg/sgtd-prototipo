@@ -7,19 +7,32 @@
     <img class="fondo" th:src="@{/img/sede-municipalidad.jpg}" alt="Sede de la Municipalidad de Los Olivos">
     <div class="velo"></div>
     <img class="ciudad" th:src="@{/img/ciudad-trazo.svg}" alt="" aria-hidden="true">
-    <!-- Avión de papel en trazo fino que cruza la portada (mismo estilo que la silueta de la ciudad) -->
-    <svg class="vuelos" id="vuelos" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true">
-      <path id="ruta-avion" d="M-80 46 C 180 18, 400 58, 660 32 S 1060 12, 1300 36 S 1480 30, 1560 20"
-            stroke="#fff" stroke-opacity=".14" stroke-width="1.1" stroke-dasharray="2 8" stroke-linecap="round"/>
+    <!-- Avioncito de papel que cruza bajo sobre los edificios: misma caja y escala que la silueta de la ciudad -->
+    <svg class="ciudad ciudad-vuelo" id="vuelos" viewBox="0 0 640 170" fill="none" aria-hidden="true">
+      <defs>
+        <!-- "Paredes" invisibles en los extremos de la ciudad: el avión aparece y se va desvaneciendo de punta a cola -->
+        <linearGradient id="g-pared" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="640" y2="0">
+          <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+          <stop offset=".06" stop-color="#fff" stop-opacity="1"/>
+          <stop offset=".88" stop-color="#fff" stop-opacity="1"/>
+          <stop offset=".94" stop-color="#fff" stop-opacity="0"/>
+        </linearGradient>
+        <mask id="pared" maskUnits="userSpaceOnUse" x="-120" y="-120" width="900" height="420">
+          <rect x="-120" y="-120" width="900" height="420" fill="url(#g-pared)"/>
+        </mask>
+      </defs>
+      <path id="ruta-avion" d="M-50 64 C 40 44, 100 12, 175 12 S 290 58, 400 50 S 560 26, 700 22"/>
+      <g mask="url(#pared)">
       <g class="avion">
-        <g transform="scale(.85) translate(-30 -18)">
-          <path d="M0 4 L60 18 L20 20 Z" stroke="#fff" stroke-opacity=".85" stroke-width="1.15" stroke-linejoin="round"/>
-          <path d="M20 20 L60 18 L6 34 Z" stroke="#fff" stroke-opacity=".85" stroke-width="1.15" stroke-linejoin="round" fill="#0B4F9F" fill-opacity=".35"/>
-          <path d="M20 20 L60 18 L24 27" stroke="#EE7621" stroke-width="1.15" stroke-linejoin="round"/>
+        <g transform="scale(.42) translate(-30 -18)">
+          <path d="M0 4 L60 18 L20 20 Z" stroke="#fff" stroke-opacity=".5" stroke-width="3.6" stroke-linejoin="round"/>
+          <path d="M20 20 L60 18 L6 34 Z" stroke="#fff" stroke-opacity=".5" stroke-width="3.6" stroke-linejoin="round"/>
+          <path d="M20 20 L60 18 L24 27" stroke="#EE7621" stroke-opacity=".85" stroke-width="3.6" stroke-linejoin="round"/>
         </g>
-        <animateMotion dur="18s" repeatCount="indefinite" rotate="auto" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines=".45 0 .55 1">
+        <animateMotion dur="13s" repeatCount="indefinite" rotate="auto" calcMode="paced">
           <mpath href="#ruta-avion"/>
         </animateMotion>
+      </g>
       </g>
     </svg>
     <div class="texto">
@@ -57,14 +70,33 @@
             <span class="bloq-mayus" id="clave-mayus" aria-live="polite"></span></div>
           <button class="btn btn-primario" type="submit"><svg th:replace="~{fragments/iconos :: candado(18)}"></svg><span class="btn-txt">Ingresar</span></button>
         </form>
+        <!-- Cuentas de demostración (sgtd.login.cuentas-prueba): rellenan correo y contraseña, no inician sesión solas -->
+        <div class="cuentas-prueba" th:if="${cuentasPrueba}">
+          <span>Cuentas de prueba:</span>
+          <button type="button" data-correo="rosa@muni-losolivos.example" data-clave="Mesa2026!">Mesa de Partes</button>
+          <button type="button" data-correo="carlos@muni-losolivos.example" data-clave="Area2026!">Área (Licencias)</button>
+          <button type="button" data-correo="admin@muni-losolivos.example" data-clave="Admin2026!">Administrador</button>
+        </div>
         <p class="ayuda">¿No recuerda su contraseña o necesita una cuenta? Solicítela al administrador del sistema.</p>
       </div>
     </div>
   </section>
 </div>
 <script>
+  // Cuentas de prueba: rellenan el formulario y dejan el foco en "Ingresar"
+  document.querySelectorAll('.cuentas-prueba button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var correo = document.getElementById('correo'), clave = document.getElementById('clave');
+      correo.value = b.getAttribute('data-correo');
+      clave.value = b.getAttribute('data-clave');
+      [correo, clave].forEach(function (c) { c.dispatchEvent(new Event('input', { bubbles: true })); });
+      document.querySelectorAll('.cuentas-prueba button').forEach(function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
+      var enviar = document.querySelector('.login-tarjeta form button[type="submit"]');
+      if (enviar) { enviar.focus(); }
+    });
+  });
   // Con "reducir movimiento" activado, los papeles quedan quietos
-  (function () { var v = document.getElementById('vuelos'); if (v && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches && v.pauseAnimations) { v.pauseAnimations(); } })();
+  (function () { var v = document.getElementById('vuelos'); if (v && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches && v.pauseAnimations) { v.pauseAnimations(); if (v.setCurrentTime) { v.setCurrentTime(6); } } })();
 </script>
 </body>
 </html>
