@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SGTD - Expediente</title><link rel="stylesheet" th:href="@{/estilo.css}"></head>
 <body>
 <header>
@@ -7,7 +7,11 @@
     <div class="entidad">Municipalidad Distrital de Los Olivos</div>
     <h1>SGTD · Sistema de Gestión de Trámite Documentario</h1>
   </div>
-  <nav><a th:href="@{/}">Expedientes</a><a th:href="@{/notificaciones}">Notificaciones y alertas</a></nav>
+  <nav><a th:href="@{/}">Expedientes</a><a th:href="@{/notificaciones}">Notificaciones y alertas</a>
+    <form class="sesion" th:action="@{/logout}" method="post">
+      <span sec:authentication="name"></span>
+      <button class="sec" type="submit">Cerrar sesión</button>
+    </form></nav>
 </header>
 <main>
   <div class="msg ok" th:if="${ok}" th:text="${ok}"></div>
@@ -25,10 +29,10 @@
   </table></div>
 
   <div class="barra">
-    <form th:action="@{/expedientes/{n}/derivar(n=${e.numero})}" method="post">
+    <form sec:authorize="hasRole('MESA_PARTES')" th:action="@{/expedientes/{n}/derivar(n=${e.numero})}" method="post">
       <button type="submit" th:disabled="${!e.permiteDerivacion()}">Derivar expediente</button>
     </form>
-    <form th:action="@{/canal}" method="post">
+    <form sec:authorize="hasRole('MESA_PARTES')" th:action="@{/canal}" method="post">
       <input type="hidden" name="volver" th:value="${'/expedientes/' + e.numero}">
       <input type="hidden" name="disponible" th:value="${!canalDisponible}">
       <button class="sec" type="submit"

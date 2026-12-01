@@ -73,3 +73,8 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   table.ficha th { width: 120px; white-space: normal; }
   th, td { padding: 7px 8px; }
 }
+
+/* Sesión de usuario en el encabezado */
+header nav .sesion { margin: 0 0 0 auto; display: flex; align-items: center; gap: 10px; color: #c9d6ea; font-size: 13px; }
+header nav .sesion button { padding: 4px 12px; font-size: 13px; }
+@media (max-width: 640px) { header nav .sesion { margin-left: 0; width: 100%; } header nav .sesion button { width: auto; } }

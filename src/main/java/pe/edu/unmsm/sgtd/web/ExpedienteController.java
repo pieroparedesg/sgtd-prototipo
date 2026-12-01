@@ -4,8 +4,8 @@ import pe.edu.unmsm.sgtd.dominio.Expediente;
 import pe.edu.unmsm.sgtd.dominio.Funcionario;
 import pe.edu.unmsm.sgtd.infraestructura.CanalSimulado;
 import pe.edu.unmsm.sgtd.observador.ColaNotificaciones;
-import pe.edu.unmsm.sgtd.persistencia.AreaJpa;
 import pe.edu.unmsm.sgtd.persistencia.Catalogo;
+import pe.edu.unmsm.sgtd.persistencia.FuncionarioJpa;
 import pe.edu.unmsm.sgtd.repositorio.IRepositorioAlertas;
 import pe.edu.unmsm.sgtd.repositorio.IRepositorioExpedientes;
 import pe.edu.unmsm.sgtd.repositorio.IRepositorioNotificaciones;
@@ -16,6 +16,7 @@ import pe.edu.unmsm.sgtd.servicio.TimerScheduler;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Optional;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -35,14 +36,14 @@ public class ExpedienteController {
     private final ColaNotificaciones cola;
     private final TimerScheduler timer;
     private final Catalogo catalogo;
-    private final AreaJpa areas;
+    private final FuncionarioJpa funcionarios;
     private final Clock reloj;
 
     public ExpedienteController(IRepositorioExpedientes expedientes, ServicioDerivacion servicio,
                                 IRepositorioNotificaciones notificaciones, IRepositorioAlertas alertas, CanalSimulado canal,
-                                ColaNotificaciones cola, TimerScheduler timer, Catalogo catalogo, AreaJpa areas, Clock reloj) {
+                                ColaNotificaciones cola, TimerScheduler timer, Catalogo catalogo, FuncionarioJpa funcionarios, Clock reloj) {
         this.expedientes = expedientes; this.servicio = servicio; this.notificaciones = notificaciones; this.alertas = alertas;
-        this.canal = canal; this.cola = cola; this.timer = timer; this.catalogo = catalogo; this.areas = areas; this.reloj = reloj;
+        this.canal = canal; this.cola = cola; this.timer = timer; this.catalogo = catalogo; this.funcionarios = funcionarios; this.reloj = reloj;
     }
 
     @GetMapping("/")
@@ -64,9 +65,9 @@ public class ExpedienteController {
     }
 
     @PostMapping("/expedientes/{numero}/derivar")
-    public String derivar(@PathVariable String numero, RedirectAttributes ra) {
+    public String derivar(@PathVariable String numero, Authentication auth, RedirectAttributes ra) {
         try {
-            ResultadoDerivacion r = servicio.derivarExpediente(numero, operador());
+            ResultadoDerivacion r = servicio.derivarExpediente(numero, operador(auth));
             String msg = "Expediente " + r.numeroExpediente() + " derivado a " + r.areaDestino() + " (estado: " + r.estadoNuevo() + ").";
             if (r.notificacionPendiente())
                 msg += " Aviso: la notificación quedó pendiente y se reintentará automáticamente (hasta 3 veces, cada 5 minutos).";
@@ -108,8 +109,8 @@ public class ExpedienteController {
         return "redirect:/notificaciones";
     }
 
-    /** Usuario que opera el sistema: el funcionario de Mesa de Partes (la autenticación RF13 queda fuera del prototipo). */
-    private Funcionario operador() {
-        return catalogo.area(areas.findByNombre("Mesa de Partes").orElseThrow()).getResponsable();
+    /** Funcionario autenticado (RF13): el nombre de usuario es su correo en la tabla funcionario. */
+    private Funcionario operador(Authentication auth) {
+        return catalogo.funcionario(funcionarios.findByCorreo(auth.getName()).orElseThrow());
     }
 }

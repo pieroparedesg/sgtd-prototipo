@@ -39,6 +39,15 @@ mvn spring-boot:run
 Abrir <http://localhost:8080>. En el primer arranque se cargan áreas, tipos de trámite, reglas de derivación y
 expedientes de ejemplo.
 
+### Inicio de sesión (RF13, usuarios de demostración)
+| Usuario | Contraseña | Rol | Permisos |
+|---|---|---|---|
+| `rosa@muni-losolivos.example` | `Mesa2026!` | MESA_PARTES | Consulta y deriva |
+| `carlos@muni-losolivos.example` | `Area2026!` | AREA | Solo consulta (derivar responde 403) |
+
+Las contraseñas se guardan como hash BCrypt (`SeguridadConfig`). El campo "Realizado por" del historial usa al
+funcionario autenticado (se busca por correo en la tabla `funcionario`). `/api/iot/**` no usa login: solo el token `X-Device-Token`.
+
 ### Escenarios de prueba manual
 - Derivar `EXP-2026-0001` (flujo básico, notifica al destinatario).
 - "Simular canal NO disponible" y derivar `EXP-2026-0002`: la notificación queda `PENDIENTE`; luego
@@ -51,7 +60,7 @@ expedientes de ejemplo.
 ```bash
 mvn test
 ```
-Ejecuta las 66 pruebas (unitarias con repositorios en memoria e integración con H2; no se usa MySQL).
+Ejecuta las 71 pruebas (unitarias con repositorios en memoria e integración con H2; no se usa MySQL).
 JaCoCo genera el reporte en `target/site/jacoco/index.html` (ábralo en el navegador).
 Cobertura de líneas global ~89 %; `ServicioDerivacion` al 100 % de líneas y ramas.
 
@@ -59,7 +68,7 @@ Cobertura de líneas global ~89 %; `ServicioDerivacion` al 100 % de líneas y ra
 
 | Paquete | Capa | Contenido |
 |---|---|---|
-| `web` | Presentación | `ExpedienteController` (HTML/Thymeleaf), `IoTController` (API REST), `ConfiguracionSgtd` (beans), `Formato` |
+| `web` | Presentación | `ExpedienteController` (HTML/Thymeleaf), `IoTController` (API REST), `ConfiguracionSgtd` (beans), `SeguridadConfig` (Spring Security), `Formato` |
 | `servicio` | Aplicación | `ServicioDerivacion` (caso de uso), `ServicioNotificaciones`, `ServicioRecepcion`, `TimerScheduler`, `IndicadorPlazos`, resultados y errores |
 | `dominio` | Dominio | `Expediente`, `Area`, `Funcionario`, `Movimiento`, `Notificacion`, `ReglaDerivacion`, etc. |
 | `estado` | Patrón State | `EstadoExpediente` y sus estados: Registrado, En trámite, Observado, Resuelto |
@@ -73,5 +82,5 @@ En `src/test/java/.../infraestructura` están los dobles de prueba (repositorios
 reloj manual y `EscenarioDemo`), que no forman parte de la aplicación.
 
 ## Alcance
-Solo el caso de uso de derivación y la API IoT. Fuera del alcance: autenticación (RF13), y registrar, observar o
+Solo el caso de uso de derivación y la API IoT. Fuera del alcance: gestión de usuarios (solo hay dos de demostración), y registrar, observar o
 resolver expedientes desde la interfaz.
