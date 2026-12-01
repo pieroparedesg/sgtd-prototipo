@@ -28,7 +28,11 @@
       <form class="nuevo-usuario" th:action="@{/admin/usuarios}" method="post">
         <div class="grupo"><label for="n">Nombre completo</label><input class="campo" id="n" type="text" name="nombre" autocomplete="off"></div>
         <div class="grupo"><label for="e">Correo</label><input class="campo" id="e" type="text" name="email" autocomplete="off"></div>
-        <div class="grupo"><label for="p">Contraseña</label><input class="campo" id="p" type="password" name="clave" autocomplete="new-password"></div>
+        <div class="grupo"><label for="p">Contraseña</label>
+          <div class="clave-campo"><input class="campo" id="p" type="password" name="clave" autocomplete="new-password" aria-describedby="p-fuerza" data-fuerza="p-fuerza">
+            <button type="button" class="ver-clave" data-ver-clave="p" aria-pressed="false" aria-label="Mostrar contraseña">Mostrar</button></div>
+          <div class="fuerza" id="p-fuerza" aria-live="polite"><span class="fuerza-barra"><span></span></span><span class="fuerza-txt">Recomendación: 8 o más caracteres, con mayúsculas, números y símbolos.</span></div>
+        </div>
         <div class="grupo"><label for="r">Rol</label>
           <select class="campo" id="r" name="rol">
             <option th:each="r : ${roles}" th:value="${r}" th:text="#{'rol.' + ${r.name()}}">Rol</option>
@@ -38,8 +42,15 @@
     </section>
 
     <section class="tarjeta" style="overflow:hidden">
+      <div class="filtros">
+        <div class="buscador">
+          <svg th:replace="~{fragments/iconos :: buscar(18)}"></svg>
+          <input class="campo" type="search" id="buscar-usuario" data-buscar-tabla="tabla-usuarios" aria-label="Buscar usuario por nombre o correo" placeholder="Buscar por nombre o correo" autocomplete="off">
+        </div>
+        <span class="conteo num" role="status" data-buscar-conteo th:text="${usuarios.size() + ' cuentas'}">3 cuentas</span>
+      </div>
       <div class="tabla-wrap">
-        <table class="tabla ancha">
+        <table class="tabla ancha" id="tabla-usuarios">
           <caption class="solo-lector">Usuarios del sistema</caption>
           <thead><tr><th scope="col">Usuario</th><th scope="col">Rol</th><th scope="col">Estado</th><th scope="col">Acceso</th></tr></thead>
           <tbody>
@@ -61,7 +72,8 @@
               <td><span class="badge" th:attr="data-estado=${u.activo} ? 'Activo' : 'Inactivo'" th:text="${u.activo} ? 'Activo' : 'Inactivo'">Activo</span></td>
               <td style="padding: 8px 12px">
                 <span class="act inerte" th:if="${usuarioActual != null and usuarioActual.email == u.email}">Su propia cuenta</span>
-                <form class="en-tabla" th:unless="${usuarioActual != null and usuarioActual.email == u.email}" th:action="@{/admin/usuarios/{id}/estado(id=${u.id})}" method="post">
+                <form class="en-tabla" th:unless="${usuarioActual != null and usuarioActual.email == u.email}" th:action="@{/admin/usuarios/{id}/estado(id=${u.id})}" method="post"
+                      th:attr="data-confirmar=${u.activo} ? ${'¿Desactivar la cuenta de ' + u.nombreCompleto + '?'} : null,data-confirmar-detalle=${u.activo} ? ${u.email + ' ya no podrá iniciar sesión hasta que se vuelva a activar. Puede reactivarla después desde esta misma pantalla.'} : null">
                   <input type="hidden" name="activo" th:value="${!u.activo}">
                   <button type="submit" class="act" th:classappend="${u.activo} ? 'peligro'" th:text="${u.activo} ? 'Desactivar' : 'Activar'">Desactivar</button>
                 </form>
@@ -70,6 +82,7 @@
           </tbody>
         </table>
       </div>
+      <div class="sin-datos" data-buscar-vacio hidden>Ninguna cuenta coincide con la búsqueda.</div>
     </section>
   </main>
 </div>

@@ -14,6 +14,8 @@
         <div class="eyebrow">Expediente</div>
         <div class="fila-titulo">
           <h1 class="titulo num" th:text="${e.numero}">EXP-0000</h1>
+          <button type="button" class="act copiar" data-tip="Copiar N.º de expediente" th:attr="data-copiar=${e.numero}" aria-label="Copiar el número de expediente">
+            <svg th:replace="~{fragments/iconos :: copiar(18)}"></svg><span class="copiar-txt" aria-live="polite"></span></button>
           <span class="badge" th:attr="data-estado=${e.estado.nombre}" th:text="${e.estado.nombre}">Estado</span>
         </div>
         <p class="sub" th:text="${e.tipoTramite.nombre}">Trámite</p>
@@ -29,6 +31,26 @@
     <div class="aviso aviso-ok" role="status" th:if="${ok}"><span class="texto"><svg th:replace="~{fragments/iconos :: ok(20)}"></svg><span th:text="${ok}"></span></span></div>
     <div class="aviso aviso-error" role="alert" th:if="${error}"><span class="texto"><svg th:replace="~{fragments/iconos :: alerta(20)}"></svg><span th:text="${error}"></span></span></div>
 
+    <!-- Ciclo de vida del expediente (patrón State): Registrado → En trámite → Observado (si se observa) → Resuelto -->
+    <section class="tarjeta ciclo-tarjeta" aria-labelledby="ciclo-t"
+             th:with="est=${e.estado.nombre}, observado=${!e.observaciones.isEmpty()}">
+      <h2 class="solo-lector" id="ciclo-t">Ciclo de vida del expediente</h2>
+      <ol class="ciclo">
+        <li th:classappend="${est == 'Registrado'} ? 'actual' : 'hecho'" th:attr="aria-current=${est == 'Registrado'} ? 'step'">
+          <span class="paso-nodo" aria-hidden="true"></span><span class="paso-txt"><b>Registrado</b><small>Recibido en Mesa de Partes</small></span>
+          <span class="solo-lector" th:text="${est == 'Registrado'} ? '(estado actual)' : '(completado)'"></span></li>
+        <li th:classappend="${est == 'En trámite'} ? 'actual' : (${est == 'Registrado'} ? 'pendiente' : 'hecho')" th:attr="aria-current=${est == 'En trámite'} ? 'step'">
+          <span class="paso-nodo" aria-hidden="true"></span><span class="paso-txt"><b>En trámite</b><small>Derivado a un área</small></span>
+          <span class="solo-lector" th:text="${est == 'En trámite'} ? '(estado actual)' : (${est == 'Registrado'} ? '(pendiente)' : '(completado)')"></span></li>
+        <li class="opcional" th:classappend="${est == 'Observado'} ? 'actual' : (${observado} ? 'hecho' : (${est == 'Resuelto'} ? 'omitido' : 'pendiente'))" th:attr="aria-current=${est == 'Observado'} ? 'step'">
+          <span class="paso-nodo" aria-hidden="true"></span><span class="paso-txt"><b>Observado</b><small>Solo si requiere subsanación</small></span>
+          <span class="solo-lector" th:text="${est == 'Observado'} ? '(estado actual)' : (${observado} ? '(completado)' : (${est == 'Resuelto'} ? '(no ocurrió)' : '(solo si se observa)'))"></span></li>
+        <li th:classappend="${est == 'Resuelto'} ? 'actual final' : 'pendiente'" th:attr="aria-current=${est == 'Resuelto'} ? 'step'">
+          <span class="paso-nodo" aria-hidden="true"></span><span class="paso-txt"><b>Resuelto</b><small>Atención concluida</small></span>
+          <span class="solo-lector" th:text="${est == 'Resuelto'} ? '(estado actual)' : '(pendiente)'"></span></li>
+      </ol>
+    </section>
+
     <div class="fila-flex stretch">
       <section class="tarjeta col-1" style="display:flex; flex-direction:column">
         <div class="cuerpo">
@@ -42,16 +64,36 @@
             <dt>Fecha límite</dt><dd class="num"><span th:text="${@formato.fecha(e.calcularFechaLimite())}">01/01/2026</span>
               <span style="font-weight:600; color:#475569" th:text="${'(' + e.calcularDiasRestantes(hoy) + ' días restantes)'}"></span></dd>
           </dl>
+          <!-- Plazo consumido: días transcurridos desde la recepción / plazo del trámite -->
+          <div class="plazo-detalle"
+               th:with="dias=${e.calcularDiasRestantes(hoy)}, plazo=${e.tipoTramite.plazoDias}, resuelto=${e.estado.nombre == 'Resuelto'},
+                        trans=${plazo - dias}, pct=${dias < 0 ? 100 : (dias >= plazo ? 0 : (plazo - dias) * 100 / plazo)}"
+               th:classappend="${resuelto} ? 'concluido' : (${dias < 0} ? 'vencido' : (${dias <= 3} ? 'alto' : (${pct >= 50} ? 'medio' : 'bajo')))">
+            <div class="plazo-cab">
+              <b th:text="${resuelto} ? 'Plazo de atención' : 'Plazo consumido'">Plazo consumido</b>
+              <span class="num" th:text="${resuelto} ? 'Atención concluida' : (${dias < 0} ? 'Vencido hace ' + ${-dias} + (${dias == -1} ? ' día' : ' días') : ${pct} + ' %')">40 %</span>
+            </div>
+            <div class="plazo-barra" role="progressbar" aria-label="Plazo consumido" aria-valuemin="0" aria-valuemax="100"
+                 th:attr="aria-valuenow=${resuelto ? 100 : pct},aria-valuetext=${resuelto ? 'Atención concluida' : (trans < 0 ? 0 : trans) + ' de ' + plazo + ' días transcurridos'}">
+              <span class="relleno" th:style="'width:' + ${resuelto ? 100 : pct} + '%'"></span>
+            </div>
+            <div class="plazo-pie num">
+              <span th:text="${'Transcurridos: ' + (trans < 0 ? 0 : trans) + (trans == 1 ? ' día' : ' días')}">Transcurridos: 6 días</span>
+              <span th:text="${'Plazo del trámite: ' + plazo + ' días'}">Plazo: 15 días</span>
+              <span th:unless="${resuelto}" th:text="${dias < 0 ? 'Sin días restantes' : 'Restantes: ' + dias + (dias == 1 ? ' día' : ' días')}">Restantes: 9 días</span>
+            </div>
+          </div>
         </div>
         <div class="cuerpo" style="flex:1">
           <h2 class="h2">Derivar expediente</h2>
-          <p class="nota">El sistema elige el área de destino según el trámite y avisa al responsable. Solo Mesa de Partes puede derivar.</p>
-          <div sec:authorize="hasRole('MESA_PARTES')">
-            <button type="button" class="btn btn-primario" id="abrir-derivar" th:disabled="${!e.permiteDerivacion()}">
+          <p class="nota">El sistema elige el área de destino según el trámite y avisa al responsable. Deriva el funcionario del área donde está el expediente: Mesa de Partes los recién registrados y cada área los suyos.</p>
+          <div sec:authorize="hasAnyRole('MESA_PARTES','AREA')">
+            <button type="button" class="btn btn-primario" id="abrir-derivar" th:disabled="${!e.permiteDerivacion() or !esDeMiArea}">
               <svg th:replace="~{fragments/iconos :: derivar(18)}"></svg>Derivar expediente</button>
             <p class="nota" th:if="${!e.permiteDerivacion()}" style="margin-top:8px" th:text="${'Un expediente en estado ' + e.estado.nombre + ' no puede derivarse.'}"></p>
+            <p class="nota" th:if="${e.permiteDerivacion() and !esDeMiArea}" style="margin-top:8px" th:text="${'El expediente está en ' + e.areaActual.nombre + '; solo un funcionario de esa área puede derivarlo.'}"></p>
           </div>
-          <p class="nota" sec:authorize="!hasRole('MESA_PARTES')"><b>Su rol no puede derivar expedientes.</b></p>
+          <p class="nota" sec:authorize="!hasAnyRole('MESA_PARTES','AREA')"><b>Su rol no puede derivar expedientes.</b></p>
           <div sec:authorize="hasRole('MESA_PARTES')" style="border-top:1px solid #D5DCE6; padding-top:12px">
             <form class="canal" th:action="@{/canal}" method="post">
               <input type="hidden" name="volver" th:value="${'/expedientes/' + e.numero}">
@@ -69,7 +111,8 @@
           <li th:each="m : ${e.historial}">
             <div class="eje"><span class="nodo"></span><span class="hilo"></span></div>
             <div class="mov">
-              <div class="cab-mov"><b th:text="${m.accion()}">Acción</b><span class="num" th:text="${@formato.fechaHora(m.fechaHora())}">01/01/2026 00:00</span></div>
+              <div class="cab-mov"><b th:text="${m.accion()}">Acción</b>
+                <span class="num"><time th:attr="datetime=${m.fechaHora()},data-relativo=${m.fechaHora()}" th:text="${@formato.fechaHora(m.fechaHora())}">01/01/2026 00:00</time></span></div>
               <span class="det" th:if="${m.areaOrigen() != null or m.areaDestino() != null}"
                     th:text="${(m.areaOrigen() != null ? m.areaOrigen() : '—') + ' → ' + (m.areaDestino() != null ? m.areaDestino() : '—')}">Origen → Destino</span>
               <span class="det" th:text="${m.estadoAnterior() + ' → ' + m.estadoNuevo()}">Estado → Estado</span>
@@ -101,13 +144,25 @@
 </div>
 
 <!-- Confirmación de derivación: al confirmar se envía el formulario existente sin cambios -->
-<dialog class="modal" id="dialogo-derivar" aria-labelledby="dialogo-derivar-t" sec:authorize="hasRole('MESA_PARTES')">
+<dialog class="modal" id="dialogo-derivar" aria-labelledby="dialogo-derivar-t" sec:authorize="hasAnyRole('MESA_PARTES','AREA')">
   <h2 id="dialogo-derivar-t" th:text="${'¿Derivar ' + e.numero + '?'}">¿Derivar EXP?</h2>
   <p>El sistema asignará el área de destino según el trámite y avisará al responsable. El movimiento quedará registrado a su nombre.</p>
-  <form th:action="@{/expedientes/{n}/derivar(n=${e.numero})}" method="post">
+  <!-- Vista previa de la ruta: lectura de la estrategia del trámite (no deriva) -->
+  <div class="ruta-previa" th:if="${destinoPrevisto != null}">
+    <div class="ruta-caja"><small>Desde</small><b th:text="${e.areaActual.nombre}">Mesa de Partes</b></div>
+    <span class="ruta-flecha" aria-hidden="true"><svg th:replace="~{fragments/iconos :: ruta(22)}"></svg></span>
+    <span class="solo-lector">hacia</span>
+    <div class="ruta-caja destino"><small>Hacia</small><b th:text="${destinoPrevisto}">Servicios Públicos</b></div>
+  </div>
+  <p class="ruta-nota" th:if="${destinoPrevisto != null}" th:text="${'Estado después de derivar: En trámite. Se notificará al responsable de ' + destinoPrevisto + '.'}">Estado después de derivar: En trámite.</p>
+  <div class="aviso aviso-plazo ruta-sin-regla" th:if="${destinoPrevisto == null}">
+    <span class="texto"><svg th:replace="~{fragments/iconos :: alerta(18)}"></svg>
+      <span th:text="${'No hay una regla de derivación vigente para ' + e.tipoTramite.nombre + ' desde ' + e.areaActual.nombre + '. Si confirma, el sistema rechazará la derivación (REGLA_NO_DISPONIBLE).'}"></span></span>
+  </div>
+  <form th:action="@{/expedientes/{n}/derivar(n=${e.numero})}" method="post" id="form-derivar">
     <div class="acciones">
       <button type="button" class="btn btn-sec" id="cancelar-derivar">Cancelar</button>
-      <button type="submit" class="btn btn-primario"><svg th:replace="~{fragments/iconos :: derivar(18)}"></svg>Confirmar derivación</button>
+      <button type="submit" class="btn btn-primario" id="confirmar-derivar"><svg th:replace="~{fragments/iconos :: derivar(18)}"></svg><span class="btn-txt">Confirmar derivación</span></button>
     </div>
   </form>
 </dialog>

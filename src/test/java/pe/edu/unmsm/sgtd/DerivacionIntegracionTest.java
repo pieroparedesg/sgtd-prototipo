@@ -35,7 +35,8 @@ class DerivacionIntegracionTest {
 
     @BeforeEach void canalDisponible() { canal.setDisponible(true); }
 
-    private Funcionario operador() { return catalogo.area(areas.findByNombre("Mesa de Partes").orElseThrow()).getResponsable(); }
+    private Funcionario operador() { return responsable("Mesa de Partes"); }
+    private Funcionario responsable(String area) { return catalogo.area(areas.findByNombre(area).orElseThrow()).getResponsable(); }
 
     @Test @DisplayName("CI01 Flujo básico persistido: deriva, guarda el movimiento y registra la notificación enviada")
     void flujoBasico() {
@@ -56,7 +57,8 @@ class DerivacionIntegracionTest {
         ResultadoDerivacion r = servicio.derivarExpediente("EXP-2026-0002", operador());
         assertTrue(r.notificacionPendiente());
         assertEquals("En trámite", expedientes.buscarPorNumero("EXP-2026-0002").orElseThrow().getEstado().getNombre());
-        assertTrue(notificaciones.pendientes().stream().anyMatch(n -> n.getNumeroExpediente().equals("EXP-2026-0002")));
+        assertTrue(notificaciones.pendientes().stream().anyMatch(n -> n.getNumeroExpediente().equals("EXP-2026-0002")
+                && n.getIntentos() == 1));   // el primer intento queda registrado en la base
     }
 
     @Test @DisplayName("CI03 FE01 persistido: un expediente Observado no se deriva")
@@ -69,16 +71,24 @@ class DerivacionIntegracionTest {
     @Test @DisplayName("CI04 FE02 persistido: fin de la ruta, sin regla vigente")
     void sinRegla() {
         ErrorDerivacionException ex = assertThrows(ErrorDerivacionException.class,
-                () -> servicio.derivarExpediente("EXP-2026-0007", operador()));
+                () -> servicio.derivarExpediente("EXP-2026-0007", responsable("Secretaría General")));
         assertEquals(CodigoError.REGLA_NO_DISPONIBLE, ex.getCodigo());
     }
 
     @Test @DisplayName("CI05 FA01 persistido: re-derivación conserva En trámite y agrega un movimiento")
     void reDerivacion() {
-        servicio.derivarExpediente("EXP-2026-0004", operador());
+        servicio.derivarExpediente("EXP-2026-0004", responsable("Servicios Públicos"));   // la re-deriva su área
         Expediente e = expedientes.buscarPorNumero("EXP-2026-0004").orElseThrow();
         assertEquals("Secretaría General", e.getAreaActual().getNombre());
         assertEquals("En trámite", e.getEstado().getNombre());
         assertEquals(2, e.getHistorial().size());
+    }
+
+    @Test @DisplayName("CI06 FA01 por el área: Licencias re-deriva EXP-2026-0009 (con opinión legal) a Asesoría Legal")
+    void areaReDeriva() {
+        ResultadoDerivacion r = servicio.derivarExpediente("EXP-2026-0009", responsable("Licencias y Fiscalización"));
+        assertEquals("Asesoría Legal", r.areaDestino().getNombre());
+        Expediente e = expedientes.buscarPorNumero("EXP-2026-0009").orElseThrow();
+        assertEquals("Carlos Mendoza Rojas", e.getHistorial().get(e.getHistorial().size() - 1).realizadoPor());
     }
 }

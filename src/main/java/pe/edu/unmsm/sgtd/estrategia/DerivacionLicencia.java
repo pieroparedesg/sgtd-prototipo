@@ -2,15 +2,19 @@ package pe.edu.unmsm.sgtd.estrategia;
 
 import pe.edu.unmsm.sgtd.dominio.Expediente;
 import pe.edu.unmsm.sgtd.dominio.ReglaDerivacion;
+import pe.edu.unmsm.sgtd.dominio.TipoTramite;
 import pe.edu.unmsm.sgtd.repositorio.IRepositorioReglas;
 
-/** Licencia de funcionamiento: Licencias y Fiscalización y, solo si requiere opinión legal, Asesoría Legal. */
+/**
+ * Estrategia de la licencia de funcionamiento: su ruta depende de un dato del expediente.
+ * Los pasos condicionados (en los datos: Licencias y Fiscalización → Asesoría Legal) solo se aplican
+ * si el expediente requiere opinión legal.
+ */
 public class DerivacionLicencia extends DerivacionPorRuta {
-    public static final String TIPO = "Licencia de funcionamiento";
-    public DerivacionLicencia(IRepositorioReglas reglas) { super(TIPO, reglas); }
+    public DerivacionLicencia(IRepositorioReglas reglas) { super(TipoTramite.LICENCIA, reglas); }
 
     @Override
-    protected boolean aplica(ReglaDerivacion r, Expediente e) {
-        return !r.getAreaDestino().getNombre().equals("Asesoría Legal") || e.requiereOpinionLegal();
+    protected boolean aplica(ReglaDerivacion regla, Expediente e) {
+        return !regla.isCondicionada() || e.requiereOpinionLegal();
     }
 }

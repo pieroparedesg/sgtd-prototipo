@@ -1,0 +1,116 @@
+/* Movimiento y microinteracciones sobre el diseño base (estilo.css). Todo se desactiva con prefers-reduced-motion. */
+
+:root {
+  --curva: cubic-bezier(.2, .7, .2, 1);
+  --curva-rebote: cubic-bezier(.34, 1.4, .64, 1);
+}
+
+/* ---------- Entrada escalonada de bloques, filas e hitos ---------- */
+@keyframes subir { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes aparecer-suave { from { opacity: 0; } to { opacity: 1; } }
+
+.kpi, .tarjeta, .stat, .aviso:not([hidden]) {
+  animation: subir .45s var(--curva) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+table.tabla tbody tr {
+  animation: subir .35s var(--curva) both;
+  animation-delay: calc(min(var(--i, 0), 14) * 28ms + 120ms);
+}
+
+/* ---------- Tarjetas de resumen por estado ---------- */
+.kpi { transition: transform .2s var(--curva), box-shadow .2s var(--curva), background-color .15s, border-color .15s; will-change: transform; }
+.kpi:hover { transform: translateY(-3px); box-shadow: 0 10px 22px rgba(15, 23, 42, .10); }
+.kpi:active { transform: translateY(-1px) scale(.99); }
+.kpi[aria-pressed="true"] { box-shadow: 0 6px 16px rgba(15, 23, 42, .12); }
+@keyframes crecer { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.kpi .barra span { transform-origin: left center; animation: crecer .9s var(--curva) both; animation-delay: calc(var(--i, 0) * 70ms + 250ms); }
+
+/* ---------- Botones ---------- */
+.btn, .act { position: relative; overflow: hidden; transition: background-color .15s, border-color .15s, color .15s, transform .15s var(--curva), box-shadow .15s var(--curva); }
+.btn:hover:not(:disabled), .act:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(15, 23, 42, .14); }
+.btn:active:not(:disabled), .act:active:not(:disabled) { transform: translateY(0) scale(.98); box-shadow: none; }
+.btn-primario::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .28), transparent);
+  transform: skewX(-18deg); pointer-events: none; opacity: 0;
+}
+.btn-primario:hover:not(:disabled)::after { animation: brillo .7s var(--curva); }
+@keyframes brillo { from { left: -60%; opacity: 1; } to { left: 130%; opacity: 1; } }
+/* onda al hacer clic (la crea efectos.js) */
+.onda { position: absolute; border-radius: 50%; transform: scale(0); background: rgba(255, 255, 255, .45); pointer-events: none; animation: onda .55s ease-out forwards; }
+.btn-sec .onda, .act .onda { background: rgba(11, 79, 159, .18); }
+@keyframes onda { to { transform: scale(2.6); opacity: 0; } }
+
+/* ---------- Pestañas: subrayado que se desliza ---------- */
+.tab { position: relative; transition: background-color .2s, color .2s; }
+.tab::after {
+  content: ""; position: absolute; left: 14px; right: 14px; bottom: -4px; height: 4px;
+  background: var(--naranja); transform: scaleX(0); transform-origin: center; transition: transform .25s var(--curva);
+}
+.tab:hover::after { transform: scaleX(.6); }
+.tab.activa::after { transform: scaleX(0); }
+
+/* ---------- Tablas ---------- */
+table.tabla tbody tr { transition: background-color .15s, box-shadow .2s var(--curva); }
+table.tabla tbody tr:hover { box-shadow: inset 4px 0 0 var(--naranja); }
+table.tabla tbody tr:hover td:first-child { transition: padding-left .2s var(--curva); }
+
+/* ---------- Etiquetas de estado y plazos ---------- */
+.badge { transition: transform .15s var(--curva); }
+tr:hover .badge { transform: scale(1.04); }
+.badge.plazo, .badge.vencido { position: relative; }
+.badge.plazo::after, .badge.vencido::after {
+  content: ""; position: absolute; inset: -3px; border-radius: inherit; border: 2px solid currentColor; opacity: 0;
+  animation: latido 1.8s ease-out 3; animation-delay: .9s; pointer-events: none;
+}
+@keyframes latido { 0% { opacity: .55; transform: scale(.96); } 100% { opacity: 0; transform: scale(1.18); } }
+
+/* ---------- Avisos ---------- */
+.aviso-ok:not([hidden]), .aviso-error:not([hidden]), .aviso-plazo:not([hidden]) { animation: bajar .45s var(--curva-rebote) both; }
+@keyframes bajar { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
+.aviso-error:not([hidden]) { animation: bajar .45s var(--curva-rebote) both, sacudir .45s ease-in-out .45s 1; }
+@keyframes sacudir { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
+.aviso { position: relative; transition: opacity .3s, transform .3s var(--curva), max-height .35s var(--curva), margin .35s, padding .35s; }
+.aviso.cerrando { opacity: 0; transform: translateY(-8px); }
+.aviso .cerrar-aviso {
+  margin-left: auto; align-self: flex-start; background: none; border: 0; cursor: pointer; font-size: 20px; line-height: 1;
+  color: inherit; opacity: .55; padding: 0 4px; transition: opacity .15s, transform .15s;
+}
+.aviso .cerrar-aviso:hover { opacity: 1; transform: rotate(90deg); }
+
+/* ---------- Línea de tiempo del historial ---------- */
+@keyframes nodo { 0% { transform: scale(0); } 70% { transform: scale(1.25); } 100% { transform: scale(1); } }
+@keyframes hilo { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+ol.linea-tiempo li { animation: subir .4s var(--curva) both; animation-delay: calc(var(--i, 0) * 110ms + 200ms); }
+ol.linea-tiempo .nodo { animation: nodo .45s var(--curva-rebote) both; animation-delay: calc(var(--i, 0) * 110ms + 260ms); }
+ol.linea-tiempo .hilo { transform-origin: top; animation: hilo .5s var(--curva) both; animation-delay: calc(var(--i, 0) * 110ms + 300ms); }
+ol.linea-tiempo .mov { transition: transform .2s var(--curva), box-shadow .2s var(--curva); }
+ol.linea-tiempo .mov:hover { transform: translateX(3px); box-shadow: 0 6px 16px rgba(15, 23, 42, .08); }
+
+/* ---------- Tarjetas y datos ---------- */
+.tarjeta { transition: box-shadow .25s var(--curva), border-color .25s; }
+.tarjeta:hover { box-shadow: 0 8px 22px rgba(15, 23, 42, .07); }
+dl.datos dd, dl.datos dt { transition: background-color .15s; }
+
+/* ---------- Campos ---------- */
+.campo, input, select { transition: border-color .15s, box-shadow .2s var(--curva), background-color .15s; }
+.campo:focus, input:focus, select:focus { box-shadow: 0 0 0 4px rgba(242, 140, 40, .18); }
+.buscador svg { transition: color .2s, transform .2s var(--curva); }
+.buscador:focus-within svg { color: var(--naranja); transform: scale(1.1); }
+
+/* ---------- Modal de confirmación ---------- */
+dialog.modal[open] { animation: modal-entra .28s var(--curva-rebote) both; }
+dialog.modal[open]::backdrop { animation: aparecer-suave .25s ease-out both; }
+dialog.modal.cerrando { animation: modal-sale .18s ease-in both; }
+@keyframes modal-entra { from { opacity: 0; transform: translateY(14px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes modal-sale { to { opacity: 0; transform: translateY(8px) scale(.97); } }
+
+/* ---------- Cabecera ---------- */
+.contador { animation: nodo .5s var(--curva-rebote) both .4s; }
+
+/* ---------- Sin movimiento si la persona lo pide ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .onda { display: none; }
+}

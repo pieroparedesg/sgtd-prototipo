@@ -1,9 +1,6 @@
 package pe.edu.unmsm.sgtd.persistencia;
 
 import pe.edu.unmsm.sgtd.dominio.*;
-import pe.edu.unmsm.sgtd.estrategia.DerivacionAccesoInformacion;
-import pe.edu.unmsm.sgtd.estrategia.DerivacionLicencia;
-import pe.edu.unmsm.sgtd.estrategia.DerivacionReclamo;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -41,35 +38,38 @@ public class DatosIniciales implements CommandLineRunner {
         funcionarios.save(new FuncionarioEntity("Jorge Salazar Díaz", "jorge@muni-losolivos.example", "Funcionario de Área", sp, true));
         funcionarios.save(new FuncionarioEntity("Marta Contreras Ríos", "marta@muni-losolivos.example", "Funcionario de Área", sg, true));
 
-        tipoJpa.save(new TipoTramiteEntity(DerivacionLicencia.TIPO, 15));
-        tipoJpa.save(new TipoTramiteEntity(DerivacionReclamo.TIPO, 15));
-        tipoJpa.save(new TipoTramiteEntity(DerivacionAccesoInformacion.TIPO, 10));
+        tipoJpa.save(new TipoTramiteEntity(TipoTramite.LICENCIA, 15));
+        tipoJpa.save(new TipoTramiteEntity(TipoTramite.RECLAMO, 15));
+        tipoJpa.save(new TipoTramiteEntity(TipoTramite.ACCESO_INFORMACION, 10));
 
-        reglaJpa.save(new ReglaDerivacionEntity(DerivacionLicencia.TIPO, mp, lf, 1, true));
-        reglaJpa.save(new ReglaDerivacionEntity(DerivacionLicencia.TIPO, lf, al, 2, true));
-        reglaJpa.save(new ReglaDerivacionEntity(DerivacionReclamo.TIPO, mp, sp, 1, true));
-        reglaJpa.save(new ReglaDerivacionEntity(DerivacionReclamo.TIPO, sp, sg, 2, true));
-        reglaJpa.save(new ReglaDerivacionEntity(DerivacionAccesoInformacion.TIPO, mp, sg, 1, true));
+        reglaJpa.save(new ReglaDerivacionEntity(TipoTramite.LICENCIA, mp, lf, 1, true, false));
+        reglaJpa.save(new ReglaDerivacionEntity(TipoTramite.LICENCIA, lf, al, 2, true, true));   // solo con opinión legal
+        reglaJpa.save(new ReglaDerivacionEntity(TipoTramite.RECLAMO, mp, sp, 1, true, false));
+        reglaJpa.save(new ReglaDerivacionEntity(TipoTramite.RECLAMO, sp, sg, 2, true, false));
+        reglaJpa.save(new ReglaDerivacionEntity(TipoTramite.ACCESO_INFORMACION, mp, sg, 1, true, false));
 
         // Expedientes de ejemplo
-        repo.guardar(nuevo("EXP-2026-0001", "Reclamo por falta de alumbrado en la Av. Universitaria", DerivacionReclamo.TIPO, false, 1));
-        repo.guardar(nuevo("EXP-2026-0002", "Licencia de funcionamiento de bodega", DerivacionLicencia.TIPO, true, 2));
-        repo.guardar(nuevo("EXP-2026-0003", "Solicitud de copia del padrón de comerciantes", DerivacionAccesoInformacion.TIPO, false, 3));
+        repo.guardar(nuevo("EXP-2026-0001", "Reclamo por falta de alumbrado en la Av. Universitaria", TipoTramite.RECLAMO, false, 1));
+        repo.guardar(nuevo("EXP-2026-0002", "Licencia de funcionamiento de bodega", TipoTramite.LICENCIA, true, 2));
+        repo.guardar(nuevo("EXP-2026-0003", "Solicitud de copia del padrón de comerciantes", TipoTramite.ACCESO_INFORMACION, false, 3));
 
-        Expediente e4 = nuevo("EXP-2026-0004", "Reclamo por recojo de residuos", DerivacionReclamo.TIPO, false, 13); // vence en 2 días
+        Expediente e4 = nuevo("EXP-2026-0004", "Reclamo por recojo de residuos", TipoTramite.RECLAMO, false, 13); // vence en 2 días
         derivarSeed(e4, "Servicios Públicos"); repo.guardar(e4);
 
-        Expediente e5 = nuevo("EXP-2026-0005", "Reclamo por cobro de arbitrios", DerivacionReclamo.TIPO, false, 5);
-        derivarSeed(e5, "Servicios Públicos"); e5.observar("Falta copia del recibo"); repo.guardar(e5);
+        Expediente e5 = nuevo("EXP-2026-0005", "Reclamo por cobro de arbitrios", TipoTramite.RECLAMO, false, 5);
+        derivarSeed(e5, "Servicios Públicos"); e5.observar("Falta copia del recibo", "Jorge Salazar Díaz", ayer()); repo.guardar(e5);
 
-        Expediente e6 = nuevo("EXP-2026-0006", "Reclamo por poda de árboles", DerivacionReclamo.TIPO, false, 9);
-        derivarSeed(e6, "Servicios Públicos"); e6.resolver(); repo.guardar(e6);
+        Expediente e6 = nuevo("EXP-2026-0006", "Reclamo por poda de árboles", TipoTramite.RECLAMO, false, 9);
+        derivarSeed(e6, "Servicios Públicos"); e6.resolver("Jorge Salazar Díaz", ayer()); repo.guardar(e6);
 
-        Expediente e7 = nuevo("EXP-2026-0007", "Solicitud de información de obras públicas", DerivacionAccesoInformacion.TIPO, false, 4);
+        Expediente e7 = nuevo("EXP-2026-0007", "Solicitud de información de obras públicas", TipoTramite.ACCESO_INFORMACION, false, 4);
         derivarSeed(e7, "Secretaría General"); repo.guardar(e7);   // fin de ruta: sin regla siguiente (FE02)
 
-        Expediente e8 = nuevo("EXP-2026-0008", "Licencia de funcionamiento de librería", DerivacionLicencia.TIPO, false, 6);
+        Expediente e8 = nuevo("EXP-2026-0008", "Licencia de funcionamiento de librería", TipoTramite.LICENCIA, false, 6);
         derivarSeed(e8, "Licencias y Fiscalización"); repo.guardar(e8); // sin opinión legal: no pasa a Asesoría Legal (FE02)
+
+        Expediente e9 = nuevo("EXP-2026-0009", "Licencia de funcionamiento de restaurante", TipoTramite.LICENCIA, true, 3);
+        derivarSeed(e9, "Licencias y Fiscalización"); repo.guardar(e9); // con opinión legal: el área lo re-deriva a Asesoría Legal (FA01)
     }
 
     private Expediente nuevo(String numero, String asunto, String tipo, boolean opinionLegal, int diasAtras) {
@@ -79,11 +79,8 @@ public class DatosIniciales implements CommandLineRunner {
     }
 
     private void derivarSeed(Expediente e, String areaDestino) {
-        Area origen = e.getAreaActual();
-        String anterior = e.getEstado().getNombre();
-        Area destino = catalogo.area(areas.findByNombre(areaDestino).orElseThrow());
-        e.derivar(destino);
-        e.agregarMovimiento(new Movimiento(LocalDateTime.now(reloj).minusDays(1), "Derivación", anterior,
-                e.getEstado().getNombre(), origen, destino, "Rosa Quispe Huamán"));
+        e.derivar(catalogo.area(areas.findByNombre(areaDestino).orElseThrow()), "Rosa Quispe Huamán", ayer().minusHours(2));
     }
+
+    private LocalDateTime ayer() { return LocalDateTime.now(reloj).minusDays(1); }
 }

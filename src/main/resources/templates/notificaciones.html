@@ -15,11 +15,11 @@
       <div class="der">
         <div class="stat"><b class="num aviso-n" th:text="${pendientes}">0</b><span>pendientes</span></div>
         <div class="stat"><b class="num" th:text="${alertas.size()}">0</b><span>alertas de plazo</span></div>
-        <form sec:authorize="hasRole('MESA_PARTES')" th:action="@{/notificaciones/reintentar}" method="post" style="margin-left: 8px">
-          <button class="btn btn-primario" type="submit" th:disabled="${pendientes == 0}"><svg th:replace="~{fragments/iconos :: reintentar(18)}"></svg>Reintentar pendientes</button>
+        <form sec:authorize="hasRole('MESA_PARTES')" th:action="@{/notificaciones/reintentar}" method="post" style="margin-left: 8px" data-cargando="Reintentando…">
+          <button class="btn btn-primario" type="submit" th:disabled="${pendientes == 0}" th:attr="data-tip=${pendientes == 0} ? 'No hay notificaciones pendientes' : 'Envía ahora las notificaciones pendientes'"><svg th:replace="~{fragments/iconos :: reintentar(18)}"></svg><span class="btn-txt">Reintentar pendientes</span></button>
         </form>
-        <form sec:authorize="hasRole('MESA_PARTES')" th:action="@{/plazos/verificar}" method="post">
-          <button class="btn btn-sec" type="submit"><svg th:replace="~{fragments/iconos :: reloj(18)}"></svg>Revisar plazos</button>
+        <form sec:authorize="hasRole('MESA_PARTES')" th:action="@{/plazos/verificar}" method="post" data-cargando="Revisando…">
+          <button class="btn btn-sec" type="submit"><svg th:replace="~{fragments/iconos :: reloj(18)}"></svg><span class="btn-txt">Revisar plazos</span></button>
         </form>
       </div>
     </div>
@@ -30,24 +30,36 @@
     <div class="aviso aviso-error" role="alert" th:if="${error}"><span class="texto"><svg th:replace="~{fragments/iconos :: alerta(20)}"></svg><span th:text="${error}"></span></span></div>
 
     <div class="fila-flex">
-      <section class="tarjeta col-a" style="overflow:hidden">
+      <section class="tarjeta col-a cola-completa" style="overflow:hidden">
         <h2 class="h2 suelto" style="padding:16px 16px 12px">Cola de notificaciones</h2>
+        <!-- Filtro por estado de envío (del lado del cliente) -->
+        <div class="filtro-chips" role="group" aria-label="Filtrar la cola por estado de envío" th:unless="${notificaciones.isEmpty()}" data-filtro-tabla="tabla-cola">
+          <button type="button" class="chip" aria-pressed="true" data-valor="">Todas <span class="num" th:text="${notificaciones.size()}">0</span></button>
+          <button type="button" class="chip" aria-pressed="false" data-valor="ENVIADA">Enviadas <span class="num" th:text="${notificaciones.?[estadoEnvio.name() == 'ENVIADA'].size()}">0</span></button>
+          <button type="button" class="chip" aria-pressed="false" data-valor="PENDIENTE">Pendientes <span class="num" th:text="${notificaciones.?[estadoEnvio.name() == 'PENDIENTE'].size()}">0</span></button>
+          <button type="button" class="chip" aria-pressed="false" data-valor="FALLIDA">Fallidas <span class="num" th:text="${notificaciones.?[estadoEnvio.name() == 'FALLIDA'].size()}">0</span></button>
+          <span class="solo-lector" role="status" data-filtro-estado></span>
+        </div>
         <div class="tabla-wrap">
-          <table class="tabla">
+          <table class="tabla" id="tabla-cola">
             <caption class="solo-lector">Cola de notificaciones de derivación</caption>
             <thead><tr><th scope="col">Fecha y hora</th><th scope="col">Expediente</th><th scope="col">Destinatario</th><th scope="col">Estado</th><th scope="col">Intentos</th><th scope="col">Próximo reintento</th></tr></thead>
             <tbody>
-              <tr th:each="n : ${notificaciones}">
-                <td class="nowrap num" th:text="${@formato.fechaHora(n.fechaHora)}">01/01/2026 00:00</td>
+              <tr th:each="n : ${notificaciones}" th:attr="data-filtro=${n.estadoEnvio}">
+                <td class="nowrap num"><time th:attr="datetime=${n.fechaHora},data-relativo=${n.fechaHora}" th:text="${@formato.fechaHora(n.fechaHora)}">01/01/2026 00:00</time></td>
                 <td class="num-col num"><a th:href="@{/expedientes/{x}(x=${n.numeroExpediente})}" th:text="${n.numeroExpediente}">EXP</a></td>
                 <td><span th:text="${n.destinatario.nombres}">Destinatario</span><small th:if="${n.destinatario.area != null}" th:text="${n.destinatario.area.nombre}">Área</small></td>
                 <td><span class="badge" th:attr="data-estado=${n.estadoEnvio}" th:text="${n.estadoEnvio}">ENVIADA</span></td>
-                <td class="num" th:text="${n.intentos}">1</td>
-                <td class="nowrap num" th:text="${@formato.fechaHora(n.proximoIntento)}">—</td>
+                <td class="num"><span class="intentos" th:text="${n.intentos}">1</span></td>
+                <td class="nowrap num">
+                  <span th:text="${@formato.fechaHora(n.proximoIntento)}">—</span>
+                  <small class="cuenta-atras" th:if="${n.proximoIntento != null and n.estadoEnvio.name() == 'PENDIENTE'}" th:attr="data-cuenta-atras=${n.proximoIntento}"></small>
+                </td>
               </tr>
             </tbody>
           </table>
         </div>
+        <div class="sin-datos" data-filtro-vacio hidden>No hay notificaciones con ese estado.</div>
         <div class="sin-datos" th:if="${notificaciones.isEmpty()}">Sin notificaciones.</div>
       </section>
 
@@ -56,7 +68,7 @@
         <div class="aviso aviso-plazo" role="status" th:each="a : ${alertas}">
           <span class="texto"><svg th:replace="~{fragments/iconos :: alerta(20)}"></svg>
             <span><strong class="num" th:text="${a.numeroExpediente()}">EXP</strong> · <span th:text="${a.area()}">Área</span> · <span th:text="${a.diasRestantes() + (a.diasRestantes() == 1 ? ' día restante' : ' días restantes')}">2 días restantes</span>
-              <small class="num" style="display:block" th:text="${@formato.fechaHora(a.fechaHora())}">01/01/2026 00:00</small></span></span>
+              <small class="num" style="display:block"><time th:attr="datetime=${a.fechaHora()},data-relativo=${a.fechaHora()}" th:text="${@formato.fechaHora(a.fechaHora())}">01/01/2026 00:00</time></small></span></span>
           <a class="act" style="color:#6B3300" th:href="@{/expedientes/{x}(x=${a.numeroExpediente()})}">Ver expediente<svg th:replace="~{fragments/iconos :: flecha(16)}"></svg></a>
         </div>
         <p class="nota" th:if="${alertas.isEmpty()}">Sin alertas.</p>

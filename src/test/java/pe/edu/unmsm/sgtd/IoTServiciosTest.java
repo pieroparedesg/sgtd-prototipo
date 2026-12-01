@@ -26,7 +26,7 @@ class IoTServiciosTest {
 
     private Expediente enTramite(String num, LocalDate recepcionFecha) {
         Expediente e = s.nuevoExpediente(num, s.reclamo, false, recepcionFecha);
-        e.derivar(s.serviciosPublicos); s.expedientes.guardar(e);
+        e.derivar(s.serviciosPublicos, "Prueba", s.ahora()); s.expedientes.guardar(e);
         return e;
     }
 
@@ -63,7 +63,8 @@ class IoTServiciosTest {
         enTramite("EXP-503", LocalDate.of(2026, 12, 9));
         recepcion.registrarRecepcion("EXP-503", "Servicios Públicos", "ESP32-CAM-01");
         assertEquals(Estado.YA_REGISTRADA, recepcion.registrarRecepcion("EXP-503", "Servicios Públicos", "ESP32-CAM-01").estado());
-        assertEquals(1, s.expedientes.buscarPorNumero("EXP-503").orElseThrow().getHistorial().size());   // solo la primera lectura
+        assertEquals(1, s.expedientes.buscarPorNumero("EXP-503").orElseThrow().getHistorial().stream()
+                .filter(m -> m.accion().equals(ServicioRecepcion.ACCION)).count());                     // solo la primera lectura
     }
 
     @Test @DisplayName("IO06 LED apagado cuando todos los plazos están holgados")

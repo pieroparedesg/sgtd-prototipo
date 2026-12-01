@@ -8,8 +8,13 @@
     <div class="velo"></div>
     <div class="texto">
       <div class="entidad">Municipalidad Distrital de Los Olivos</div>
-      <h1>Sistema de Trámite Documentario</h1>
+      <h1>Sistema de<br>Trámite <span>Documentario</span></h1>
       <p>Seguimiento de expedientes, avisos y plazos para el personal municipal.</p>
+      <ul class="rasgos">
+        <li><span class="ic"><svg th:replace="~{fragments/iconos :: carpeta(24)}"></svg></span>Registro y seguimiento de expedientes</li>
+        <li><span class="ic"><svg th:replace="~{fragments/iconos :: reloj(24)}"></svg></span>Alertas de plazo a 3 días o menos</li>
+        <li><span class="ic"><svg th:replace="~{fragments/iconos :: derivar(24)}"></svg></span>Derivación entre áreas con aviso</li>
+      </ul>
     </div>
   </main>
   <section class="login-panel">
@@ -27,20 +32,17 @@
         <div class="aviso aviso-ok" role="status" th:if="${param.logout}">
           <span class="texto"><svg th:replace="~{fragments/iconos :: ok(18)}"></svg>Sesión cerrada correctamente.</span>
         </div>
-        <form th:action="@{/login}" method="post">
+        <form th:action="@{/login}" method="post" data-cargando="Ingresando…">
           <div class="grupo"><label for="correo">Correo institucional</label>
-            <input class="campo" id="correo" type="email" name="username" autocomplete="username" required autofocus></div>
+            <input class="campo" id="correo" type="email" name="username" autocomplete="username" spellcheck="false" placeholder="nombre@muni-losolivos.example" required autofocus></div>
           <div class="grupo"><label for="clave">Contraseña</label>
-            <input class="campo" id="clave" type="password" name="password" autocomplete="current-password" required></div>
-          <button class="btn btn-primario" type="submit"><svg th:replace="~{fragments/iconos :: candado(18)}"></svg>Ingresar</button>
+            <div class="clave-campo"><input class="campo" id="clave" type="password" name="password" autocomplete="current-password" aria-describedby="clave-mayus" data-bloq-mayus="clave-mayus" required>
+              <button type="button" class="ver-clave" data-ver-clave="clave" aria-pressed="false" aria-label="Mostrar contraseña">Mostrar</button></div>
+            <span class="bloq-mayus" id="clave-mayus" aria-live="polite"></span></div>
+          <button class="btn btn-primario" type="submit"><svg th:replace="~{fragments/iconos :: candado(18)}"></svg><span class="btn-txt">Ingresar</span></button>
         </form>
-        <p class="ayuda">¿No recuerda su contraseña? Pídala al administrador del sistema.</p>
+        <p class="ayuda">¿No recuerda su contraseña o necesita una cuenta? Solicítela al administrador del sistema.</p>
       </div>
-      <ul class="ventajas">
-        <li><span class="ic"><svg th:replace="~{fragments/iconos :: derivar(20)}"></svg></span><span>Derivar expedientes al área correcta</span></li>
-        <li><span class="ic"><svg th:replace="~{fragments/iconos :: campana(20)}"></svg></span><span>Avisar al área destinataria, con reintentos</span></li>
-        <li><span class="ic"><svg th:replace="~{fragments/iconos :: reloj(20)}"></svg></span><span>Controlar plazos: alerta a 3 días o menos</span></li>
-      </ul>
     </div>
   </section>
 </div>

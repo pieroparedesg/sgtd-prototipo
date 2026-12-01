@@ -3,6 +3,7 @@ package pe.edu.unmsm.sgtd.dominio;
 import pe.edu.unmsm.sgtd.estado.EstadoExpediente;
 import pe.edu.unmsm.sgtd.estado.EstadoRegistrado;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -29,17 +30,40 @@ public class Expediente {
         this.estado = new EstadoRegistrado();
     }
 
-    // ---- operaciones delegadas al estado ----
+    // ---- operaciones delegadas al estado (State) ----
+    // Cada operación que cambia el expediente deja su Movimiento en el historial (RNF01). Expediente crea sus
+    // movimientos porque los contiene por composición (GRASP Creador); si el estado rechaza la operación,
+    // se lanza la excepción antes de registrar nada.
     public boolean permiteDerivacion() { return estado.permiteDerivar(); }
-    public void derivar(Area destino) { estado.derivar(this, destino); }
-    public void observar(String motivo) { estado.observar(this, motivo); }
-    public void subsanar(String descripcion) { estado.subsanar(this, descripcion); }
-    public void resolver() { estado.resolver(this); }
+
+    public void derivar(Area destino, String realizadoPor, LocalDateTime fechaHora) {
+        ejecutarYRegistrar("Derivación", realizadoPor, fechaHora, () -> estado.derivar(this, destino));
+    }
+    public void observar(String motivo, String realizadoPor, LocalDateTime fechaHora) {
+        ejecutarYRegistrar("Observación: " + motivo, realizadoPor, fechaHora, () -> estado.observar(this, motivo));
+    }
+    public void subsanar(String descripcion, String realizadoPor, LocalDateTime fechaHora) {
+        ejecutarYRegistrar("Subsanación: " + descripcion, realizadoPor, fechaHora, () -> estado.subsanar(this, descripcion));
+    }
+    public void resolver(String realizadoPor, LocalDateTime fechaHora) {
+        ejecutarYRegistrar("Resolución", realizadoPor, fechaHora, () -> estado.resolver(this));
+    }
+
+    /** Recepción física del expediente en la ventanilla de su área (extensión IoT): no cambia estado ni área. */
+    public void registrarRecepcionFisica(String accion, String dispositivo, LocalDateTime fechaHora) {
+        ejecutarYRegistrar(accion, dispositivo, fechaHora, () -> { });
+    }
+
+    private void ejecutarYRegistrar(String accion, String realizadoPor, LocalDateTime fechaHora, Runnable operacion) {
+        Area origen = areaActual;
+        String anterior = estado.getNombre();
+        operacion.run();
+        historial.add(new Movimiento(fechaHora, accion, anterior, estado.getNombre(), origen, areaActual, realizadoPor));
+    }
 
     // ---- usados por los estados concretos ----
     public void asignarArea(Area area) { this.areaActual = area; }
     public void cambiarEstado(EstadoExpediente nuevo) { this.estado = nuevo; }
-    public void agregarMovimiento(Movimiento m) { historial.add(m); }
     public void agregarObservacion(Observacion o) { observaciones.add(o); }
 
     // ---- plazos ----

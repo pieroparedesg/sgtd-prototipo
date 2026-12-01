@@ -41,8 +41,18 @@ class EstrategiasTest {
     void sinReglasVigentes() {
         var vacio = new pe.edu.unmsm.sgtd.infraestructura.RepositoriosMemoriaVarios.Reglas();
         vacio.agregar(new ReglaDerivacion(s.reclamo.getNombre(), s.mesaPartes, s.serviciosPublicos, 1, false)); // no vigente
-        var estrategia = new pe.edu.unmsm.sgtd.estrategia.DerivacionReclamo(vacio);
+        var estrategia = new pe.edu.unmsm.sgtd.estrategia.DerivacionPorRuta(TipoTramite.RECLAMO, vacio);
         Expediente e = s.nuevoExpediente("EXP-204", s.reclamo, false);
         assertTrue(estrategia.determinarAreaDestino(e).isEmpty());
+    }
+
+    @Test @DisplayName("CB19 DerivacionPorRuta (ruta simple) no aplica pasos condicionados; DerivacionLicencia sí, con opinión legal")
+    void pasoCondicionado() {
+        var reglas = new pe.edu.unmsm.sgtd.infraestructura.RepositoriosMemoriaVarios.Reglas();
+        reglas.agregar(new ReglaDerivacion(TipoTramite.LICENCIA, s.licencias, s.legal, 1, true, true));
+        Expediente e = s.nuevoExpediente("EXP-205", s.licencia, true);
+        e.asignarArea(s.licencias);
+        assertTrue(new pe.edu.unmsm.sgtd.estrategia.DerivacionPorRuta(TipoTramite.LICENCIA, reglas).determinarAreaDestino(e).isEmpty());
+        assertEquals(s.legal, new pe.edu.unmsm.sgtd.estrategia.DerivacionLicencia(reglas).determinarAreaDestino(e).orElseThrow());
     }
 }

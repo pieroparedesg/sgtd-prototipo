@@ -1,21 +1,22 @@
 package pe.edu.unmsm.sgtd.web;
 
+import pe.edu.unmsm.sgtd.dominio.Area;
 import pe.edu.unmsm.sgtd.dominio.Expediente;
 import pe.edu.unmsm.sgtd.dominio.Funcionario;
+import pe.edu.unmsm.sgtd.dominio.ReglaDerivacion;
+import pe.edu.unmsm.sgtd.dominio.TipoTramite;
 import pe.edu.unmsm.sgtd.infraestructura.CanalSimulado;
-import pe.edu.unmsm.sgtd.observador.ColaNotificaciones;
-import pe.edu.unmsm.sgtd.persistencia.Catalogo;
-import pe.edu.unmsm.sgtd.persistencia.FuncionarioJpa;
-import pe.edu.unmsm.sgtd.repositorio.IRepositorioAlertas;
 import pe.edu.unmsm.sgtd.repositorio.IRepositorioExpedientes;
-import pe.edu.unmsm.sgtd.repositorio.IRepositorioNotificaciones;
-import pe.edu.unmsm.sgtd.repositorio.IRepositorioUsuarios;
+import pe.edu.unmsm.sgtd.repositorio.IRepositorioFuncionarios;
+import pe.edu.unmsm.sgtd.repositorio.IRepositorioReglas;
+import pe.edu.unmsm.sgtd.servicio.CodigoError;
 import pe.edu.unmsm.sgtd.servicio.ErrorDerivacionException;
 import pe.edu.unmsm.sgtd.servicio.ResultadoDerivacion;
 import pe.edu.unmsm.sgtd.servicio.ServicioDerivacion;
-import pe.edu.unmsm.sgtd.servicio.TimerScheduler;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.List;
+import java.util.stream.Stream;
 import java.util.Optional;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
@@ -23,29 +24,27 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-/** Controlador del prototipo: recibe la solicitud de la vista y la delega al servicio (GRASP: Controlador). */
+/**
+ * Controlador del caso de uso "Derivar expediente" (GRASP Controlador): recibe la solicitud de la vista y la
+ * delega al servicio. Solo depende de servicios y de puertos (interfaces de repositorio), no de la persistencia.
+ */
 @Controller
 public class ExpedienteController {
     private final IRepositorioExpedientes expedientes;
+    private final IRepositorioFuncionarios funcionarios;
+    private final IRepositorioReglas reglas;
     private final ServicioDerivacion servicio;
-    private final IRepositorioNotificaciones notificaciones;
-    private final IRepositorioAlertas alertas;
     private final CanalSimulado canal;
-    private final ColaNotificaciones cola;
-    private final TimerScheduler timer;
-    private final Catalogo catalogo;
-    private final FuncionarioJpa funcionarios;
-    private final IRepositorioUsuarios usuarios;
+    private final AuditoriaAccesos auditoria;
     private final Clock reloj;
 
-    public ExpedienteController(IRepositorioExpedientes expedientes, ServicioDerivacion servicio,
-                                IRepositorioNotificaciones notificaciones, IRepositorioAlertas alertas, CanalSimulado canal,
-                                ColaNotificaciones cola, TimerScheduler timer, Catalogo catalogo, FuncionarioJpa funcionarios, IRepositorioUsuarios usuarios, Clock reloj) {
-        this.expedientes = expedientes; this.servicio = servicio; this.notificaciones = notificaciones; this.alertas = alertas;
-        this.canal = canal; this.cola = cola; this.timer = timer; this.catalogo = catalogo; this.funcionarios = funcionarios; this.usuarios = usuarios; this.reloj = reloj;
+    public ExpedienteController(IRepositorioExpedientes expedientes, IRepositorioFuncionarios funcionarios,
+                                IRepositorioReglas reglas, ServicioDerivacion servicio, CanalSimulado canal,
+                                AuditoriaAccesos auditoria, Clock reloj) {
+        this.expedientes = expedientes; this.funcionarios = funcionarios; this.reglas = reglas; this.servicio = servicio;
+        this.canal = canal; this.auditoria = auditoria; this.reloj = reloj;
     }
 
     @GetMapping("/")
@@ -53,68 +52,59 @@ public class ExpedienteController {
         model.addAttribute("expedientes", expedientes.listarTodos());
         model.addAttribute("hoy", LocalDate.now(reloj));
         model.addAttribute("canalDisponible", canal.isDisponible());
+        model.addAttribute("rutas", rutasVigentes());
         return "index";
     }
 
     @GetMapping("/expedientes/{numero}")
-    public String detalle(@PathVariable String numero, Model model) {
+    public String detalle(@PathVariable String numero, Authentication auth, Model model) {
         Optional<Expediente> e = expedientes.buscarPorNumero(numero);
         if (e.isEmpty()) return "redirect:/";
+        Optional<Funcionario> operador = funcionarios.buscarPorCorreo(auth.getName());
         model.addAttribute("e", e.get());
         model.addAttribute("hoy", LocalDate.now(reloj));
         model.addAttribute("canalDisponible", canal.isDisponible());
+        model.addAttribute("esDeMiArea", operador.map(f -> e.get().getAreaActual().equals(f.getArea())).orElse(false));
+        model.addAttribute("destinoPrevisto", destinoPrevisto(e.get()));
         return "expediente";
+    }
+
+    /**
+     * Solo lectura, para la confirmación de la vista: el área a la que la estrategia del trámite derivaría el expediente
+     * en este momento, o null si el estado no permite derivar o no hay regla vigente (FE02). No deriva ni guarda nada.
+     */
+    static String destinoPrevisto(Expediente e) {
+        if (!e.permiteDerivacion() || e.getTipoTramite().getEstrategia() == null) return null;
+        return e.getTipoTramite().getEstrategia().determinarAreaDestino(e).map(Area::getNombre).orElse(null);
+    }
+
+    /** Solo lectura, para el mapa de flujo de la bandeja: las reglas vigentes de los tres tipos de trámite, en orden. */
+    private List<ReglaDerivacion> rutasVigentes() {
+        return Stream.of(TipoTramite.LICENCIA, TipoTramite.RECLAMO, TipoTramite.ACCESO_INFORMACION)
+                .flatMap(t -> reglas.vigentesDe(t).stream())
+                .toList();
     }
 
     @PostMapping("/expedientes/{numero}/derivar")
     public String derivar(@PathVariable String numero, Authentication auth, RedirectAttributes ra) {
+        Optional<Funcionario> operador = funcionarios.buscarPorCorreo(auth.getName());
+        if (operador.isEmpty()) {
+            auditoria.registrarDenegado(auth.getName(), "derivar " + numero, "cuenta sin funcionario asociado");
+            ra.addFlashAttribute("error", "Su cuenta no está asociada a un funcionario de un área y no puede derivar expedientes.");
+            return "redirect:/expedientes/" + numero;
+        }
         try {
-            ResultadoDerivacion r = servicio.derivarExpediente(numero, operador(auth));
+            ResultadoDerivacion r = servicio.derivarExpediente(numero, operador.get());
             String msg = "Expediente " + r.numeroExpediente() + " derivado a " + r.areaDestino() + " (estado: " + r.estadoNuevo() + ").";
             if (r.notificacionPendiente())
                 msg += " Aviso: la notificación quedó pendiente y se reintentará automáticamente (hasta 3 veces, cada 5 minutos).";
             else msg += " Se notificó al funcionario destinatario.";
             ra.addFlashAttribute("ok", msg);
         } catch (ErrorDerivacionException ex) {
+            if (ex.getCodigo() == CodigoError.AREA_NO_AUTORIZADA)
+                auditoria.registrarDenegado(auth.getName(), "derivar " + numero, ex.getMessage());
             ra.addFlashAttribute("error", ex.getCodigo() + ": " + ex.getMessage());
         }
         return "redirect:/expedientes/" + numero;
-    }
-
-    @GetMapping("/notificaciones")
-    public String verNotificaciones(Model model) {
-        model.addAttribute("notificaciones", notificaciones.todas());
-        model.addAttribute("alertas", alertas.todas());
-        model.addAttribute("canalDisponible", canal.isDisponible());
-        model.addAttribute("entregados", canal.getEntregados());
-        return "notificaciones";
-    }
-
-    @PostMapping("/canal")
-    public String cambiarCanal(@RequestParam boolean disponible, @RequestParam(defaultValue = "/") String volver, RedirectAttributes ra) {
-        canal.setDisponible(disponible);
-        ra.addFlashAttribute("ok", "Canal de notificación " + (disponible ? "disponible" : "NO disponible") + " (simulado).");
-        return "redirect:" + volver;
-    }
-
-    @PostMapping("/notificaciones/reintentar")
-    public String reintentar(RedirectAttributes ra) {
-        int n = cola.procesarPendientes(canal);
-        ra.addFlashAttribute("ok", "Reintento de pendientes: " + n + " notificación(es) entregada(s).");
-        return "redirect:/notificaciones";
-    }
-
-    @PostMapping("/plazos/verificar")
-    public String verificarPlazos(RedirectAttributes ra) {
-        int n = timer.verificarPlazos().size();
-        ra.addFlashAttribute("ok", "Revisión de plazos: " + n + " alerta(s) generada(s).");
-        return "redirect:/notificaciones";
-    }
-
-    /** Funcionario autenticado: se busca por correo; si no existe en funcionario, se usa el nombre de su cuenta de usuario. */
-    private Funcionario operador(Authentication auth) {
-        return funcionarios.findByCorreo(auth.getName()).map(catalogo::funcionario)
-                .orElseGet(() -> new Funcionario(usuarios.buscarPorEmail(auth.getName()).orElseThrow().nombreCompleto(),
-                        auth.getName(), "Funcionario de Mesa de Partes", null));
     }
 }

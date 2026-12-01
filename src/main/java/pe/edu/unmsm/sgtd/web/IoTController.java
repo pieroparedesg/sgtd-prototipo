@@ -23,15 +23,24 @@ public class IoTController {
     private final ServicioRecepcion recepcion;
     private final IndicadorPlazos indicador;
     private final String token;
+    private final AuditoriaAccesos auditoria;
 
-    public IoTController(ServicioRecepcion recepcion, IndicadorPlazos indicador, @Value("${sgtd.iot.token}") String token) {
-        this.recepcion = recepcion; this.indicador = indicador; this.token = token;
+    public IoTController(ServicioRecepcion recepcion, IndicadorPlazos indicador, @Value("${sgtd.iot.token}") String token,
+                         AuditoriaAccesos auditoria) {
+        this.recepcion = recepcion; this.indicador = indicador; this.token = token; this.auditoria = auditoria;
+    }
+
+    /** RNF02: un token inválido se rechaza con 401 y queda registrado. */
+    private boolean tokenInvalido(String t, String recurso) {
+        if (token.equals(t)) return false;
+        auditoria.registrarDenegado("dispositivo IoT", recurso, "token inválido");
+        return true;
     }
 
     @PostMapping("/recepcion")
     public ResponseEntity<?> recepcion(@RequestHeader(value = "X-Device-Token", required = false) String t,
                                        @RequestBody SolicitudRecepcion s) {
-        if (!token.equals(t)) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Dispositivo no autorizado");
+        if (tokenInvalido(t, "POST /api/iot/recepcion")) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Dispositivo no autorizado");
         ResultadoRecepcion r = recepcion.registrarRecepcion(s.numero(), s.area(), s.dispositivo());
         HttpStatus http = switch (r.estado()) {
             case REGISTRADA -> HttpStatus.OK;
@@ -44,7 +53,7 @@ public class IoTController {
     @GetMapping("/led")
     public ResponseEntity<?> led(@RequestHeader(value = "X-Device-Token", required = false) String t,
                                  @RequestParam(required = false) String area) {
-        if (!token.equals(t)) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Dispositivo no autorizado");
+        if (tokenInvalido(t, "GET /api/iot/led")) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Dispositivo no autorizado");
         return ResponseEntity.ok(indicador.consultar(area));
     }
 }

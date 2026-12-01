@@ -1,9 +1,8 @@
 package pe.edu.unmsm.sgtd.persistencia;
 
 import pe.edu.unmsm.sgtd.dominio.TipoTramite;
-import pe.edu.unmsm.sgtd.estrategia.DerivacionAccesoInformacion;
 import pe.edu.unmsm.sgtd.estrategia.DerivacionLicencia;
-import pe.edu.unmsm.sgtd.estrategia.DerivacionReclamo;
+import pe.edu.unmsm.sgtd.estrategia.DerivacionPorRuta;
 import org.springframework.stereotype.Component;
 
 /** Arma el TipoTramite del dominio y le asocia su estrategia de derivación (Strategy). */
@@ -14,12 +13,10 @@ public class Tipos {
 
     public TipoTramite tipo(TipoTramiteEntity e) {
         TipoTramite t = new TipoTramite(e.getNombre(), e.getPlazoDias());
-        switch (e.getNombre()) {
-            case DerivacionLicencia.TIPO -> t.setEstrategia(new DerivacionLicencia(reglas));
-            case DerivacionReclamo.TIPO -> t.setEstrategia(new DerivacionReclamo(reglas));
-            case DerivacionAccesoInformacion.TIPO -> t.setEstrategia(new DerivacionAccesoInformacion(reglas));
-            default -> throw new IllegalStateException("Tipo de trámite sin estrategia: " + e.getNombre());
-        }
+        // Solo la licencia tiene una regla propia; los demás trámites siguen su ruta tal como está en los datos.
+        t.setEstrategia(TipoTramite.LICENCIA.equals(e.getNombre())
+                ? new DerivacionLicencia(reglas)
+                : new DerivacionPorRuta(e.getNombre(), reglas));
         return t;
     }
 }

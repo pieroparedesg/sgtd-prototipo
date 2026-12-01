@@ -17,7 +17,7 @@ public class RepositorioReglasJpa implements IRepositorioReglas {
     public List<ReglaDerivacion> vigentesDe(String tipoTramite) {
         return jpa.findByTipoTramiteAndVigenteTrue(tipoTramite).stream()
                 .map(r -> new ReglaDerivacion(r.getTipoTramite(), catalogo.area(r.getAreaOrigen()),
-                        catalogo.area(r.getAreaDestino()), r.getOrden(), r.isVigente()))
+                        catalogo.area(r.getAreaDestino()), r.getOrden(), r.isVigente(), r.isCondicionada()))
                 .toList();
     }
 }
