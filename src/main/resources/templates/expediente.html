@@ -1,71 +1,116 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SGTD - Expediente</title><link rel="stylesheet" th:href="@{/estilo.css}"></head>
+<head th:replace="~{fragments/cabecera :: head('Expediente · SGTD')}"></head>
 <body>
-<header>
-  <div class="cabecera">
-    <div class="entidad">Municipalidad Distrital de Los Olivos</div>
-    <h1>SGTD · Sistema de Gestión de Trámite Documentario</h1>
-  </div>
-  <nav><a th:href="@{/}">Expedientes</a><a th:href="@{/notificaciones}">Notificaciones y alertas</a>
-    <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/usuarios}">Usuarios</a>
-    <form class="sesion" th:action="@{/logout}" method="post">
-      <span sec:authentication="name"></span>
-      <button class="sec" type="submit">Cerrar sesión</button>
-    </form></nav>
-</header>
-<main>
-  <div class="msg ok" th:if="${ok}" th:text="${ok}"></div>
-  <div class="msg error" th:if="${error}" th:text="${error}"></div>
-  <h2>Expediente <span th:text="${e.numero}"></span></h2>
-  <div class="tabla"><table class="ficha">
-    <tr><th>Asunto</th><td th:text="${e.asunto}"></td></tr>
-    <tr><th>Interesado</th><td th:text="${e.interesado}"></td></tr>
-    <tr><th>Tipo de trámite</th><td th:text="${e.tipoTramite.nombre}"></td></tr>
-    <tr><th>Estado</th><td><span class="estado" th:attr="data-estado=${e.estado.nombre}" th:text="${e.estado.nombre}"></span></td></tr>
-    <tr><th>Área actual</th><td th:text="${e.areaActual.nombre}"></td></tr>
-    <tr><th>Fecha de recepción</th><td th:text="${@formato.fecha(e.fechaRecepcion)}"></td></tr>
-    <tr><th>Fecha límite</th><td><span th:text="${@formato.fecha(e.calcularFechaLimite())}"></span>
-        (<span th:text="${e.calcularDiasRestantes(hoy)}"></span> días restantes)</td></tr>
-  </table></div>
+<div class="pagina">
+  <header th:replace="~{fragments/cabecera :: cabecera('expedientes')}"></header>
 
-  <div class="barra">
-    <form sec:authorize="hasRole('MESA_PARTES')" th:action="@{/expedientes/{n}/derivar(n=${e.numero})}" method="post">
-      <button type="submit" th:disabled="${!e.permiteDerivacion()}">Derivar expediente</button>
-    </form>
-    <form sec:authorize="hasRole('MESA_PARTES')" th:action="@{/canal}" method="post">
-      <input type="hidden" name="volver" th:value="${'/expedientes/' + e.numero}">
-      <input type="hidden" name="disponible" th:value="${!canalDisponible}">
-      <button class="sec" type="submit"
-              th:text="${canalDisponible} ? 'Simular canal NO disponible' : 'Restablecer canal'"></button>
-    </form>
-    <span th:text="${'Canal de notificación: ' + (canalDisponible ? 'disponible' : 'NO disponible')}"></span>
-  </div>
+  <section class="franja">
+    <div class="ancho">
+      <div class="izq">
+        <nav class="migas" aria-label="Ruta">
+          <a th:href="@{/}">Expedientes</a><svg th:replace="~{fragments/iconos :: flecha(14)}"></svg><b class="num" th:text="${e.numero}">EXP-0000</b>
+        </nav>
+        <div class="eyebrow">Expediente</div>
+        <div class="fila-titulo">
+          <h1 class="titulo num" th:text="${e.numero}">EXP-0000</h1>
+          <span class="badge" th:attr="data-estado=${e.estado.nombre}" th:text="${e.estado.nombre}">Estado</span>
+        </div>
+        <p class="sub" th:text="${e.tipoTramite.nombre}">Trámite</p>
+      </div>
+      <div class="der">
+        <div class="stat"><b class="num" th:text="${@formato.fecha(e.calcularFechaLimite())}">01/01/2026</b><span>fecha límite</span></div>
+        <div class="stat"><b th:text="${e.areaActual.nombre}">Área</b><span>área actual</span></div>
+      </div>
+    </div>
+  </section>
 
-  <h3>Historial de movimientos</h3>
-  <div class="tabla"><table>
-    <tr><th>Fecha y hora</th><th>Acción</th><th>Origen</th><th>Destino</th><th>Estado anterior</th><th>Estado nuevo</th><th>Realizado por</th></tr>
-    <tr th:each="m : ${e.historial}">
-      <td th:text="${@formato.fechaHora(m.fechaHora())}"></td>
-      <td th:text="${m.accion()}"></td>
-      <td th:text="${m.areaOrigen()}"></td>
-      <td th:text="${m.areaDestino()}"></td>
-      <td th:text="${m.estadoAnterior()}"></td>
-      <td th:text="${m.estadoNuevo()}"></td>
-      <td th:text="${m.realizadoPor()}"></td>
-    </tr>
-    <tr th:if="${e.historial.isEmpty()}"><td colspan="7">Sin movimientos todavía.</td></tr>
-  </table></div>
+  <main class="ancho contenido">
+    <div class="aviso aviso-ok" role="status" th:if="${ok}"><span class="texto"><svg th:replace="~{fragments/iconos :: ok(20)}"></svg><span th:text="${ok}"></span></span></div>
+    <div class="aviso aviso-error" role="alert" th:if="${error}"><span class="texto"><svg th:replace="~{fragments/iconos :: alerta(20)}"></svg><span th:text="${error}"></span></span></div>
 
-  <h3 th:if="${!e.observaciones.isEmpty()}">Observaciones</h3>
-  <div class="tabla" th:if="${!e.observaciones.isEmpty()}"><table>
-    <tr><th>Fecha</th><th>Motivo</th><th>Subsanación</th></tr>
-    <tr th:each="o : ${e.observaciones}">
-      <td th:text="${@formato.fecha(o.fecha)}"></td>
-      <td th:text="${o.motivo}"></td>
-      <td th:text="${o.estaSubsanada()} ? ${o.subsanacion.descripcion()} : 'Pendiente'"></td>
-    </tr>
-  </table></div>
-</main>
+    <div class="fila-flex stretch">
+      <section class="tarjeta col-1" style="display:flex; flex-direction:column">
+        <div class="cuerpo">
+          <h2 class="h2">Datos del expediente</h2>
+          <dl class="datos">
+            <dt>Trámite</dt><dd th:text="${e.tipoTramite.nombre}">Trámite</dd>
+            <dt>Asunto</dt><dd th:text="${e.asunto}">Asunto</dd>
+            <dt>Interesado</dt><dd th:text="${e.interesado}">Interesado</dd>
+            <dt>Área actual</dt><dd th:text="${e.areaActual.nombre}">Área</dd>
+            <dt>Recepción</dt><dd class="num" th:text="${@formato.fecha(e.fechaRecepcion)}">01/01/2026</dd>
+            <dt>Fecha límite</dt><dd class="num"><span th:text="${@formato.fecha(e.calcularFechaLimite())}">01/01/2026</span>
+              <span style="font-weight:600; color:#475569" th:text="${'(' + e.calcularDiasRestantes(hoy) + ' días restantes)'}"></span></dd>
+          </dl>
+        </div>
+        <div class="cuerpo" style="flex:1">
+          <h2 class="h2">Derivar expediente</h2>
+          <p class="nota">El sistema elige el área de destino según el trámite y avisa al responsable. Solo Mesa de Partes puede derivar.</p>
+          <div sec:authorize="hasRole('MESA_PARTES')">
+            <button type="button" class="btn btn-primario" id="abrir-derivar" th:disabled="${!e.permiteDerivacion()}">
+              <svg th:replace="~{fragments/iconos :: derivar(18)}"></svg>Derivar expediente</button>
+            <p class="nota" th:if="${!e.permiteDerivacion()}" style="margin-top:8px" th:text="${'Un expediente en estado ' + e.estado.nombre + ' no puede derivarse.'}"></p>
+          </div>
+          <p class="nota" sec:authorize="!hasRole('MESA_PARTES')"><b>Su rol no puede derivar expedientes.</b></p>
+          <div sec:authorize="hasRole('MESA_PARTES')" style="border-top:1px solid #D5DCE6; padding-top:12px">
+            <form class="canal" th:action="@{/canal}" method="post">
+              <input type="hidden" name="volver" th:value="${'/expedientes/' + e.numero}">
+              <input type="hidden" name="disponible" th:value="${!canalDisponible}">
+              <button class="btn btn-sec" type="submit" th:text="${canalDisponible} ? 'Simular canal NO disponible' : 'Restablecer canal'"></button>
+              <span class="nota" th:text="${'Canal de notificación: ' + (canalDisponible ? 'disponible' : 'NO disponible')}"></span>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <section class="tarjeta pad col-2">
+        <h2 class="h2">Historial de movimientos</h2>
+        <ol class="linea-tiempo" th:unless="${e.historial.isEmpty()}">
+          <li th:each="m : ${e.historial}">
+            <div class="eje"><span class="nodo"></span><span class="hilo"></span></div>
+            <div class="mov">
+              <div class="cab-mov"><b th:text="${m.accion()}">Acción</b><span class="num" th:text="${@formato.fechaHora(m.fechaHora())}">01/01/2026 00:00</span></div>
+              <span class="det" th:if="${m.areaOrigen() != null or m.areaDestino() != null}"
+                    th:text="${(m.areaOrigen() != null ? m.areaOrigen() : '—') + ' → ' + (m.areaDestino() != null ? m.areaDestino() : '—')}">Origen → Destino</span>
+              <span class="det" th:text="${m.estadoAnterior() + ' → ' + m.estadoNuevo()}">Estado → Estado</span>
+              <span class="quien"><svg th:replace="~{fragments/iconos :: persona(14)}"></svg><span th:text="${m.realizadoPor()}">Usuario</span></span>
+            </div>
+          </li>
+        </ol>
+        <p class="nota" th:if="${e.historial.isEmpty()}">Sin movimientos todavía.</p>
+      </section>
+    </div>
+
+    <section class="tarjeta" th:if="${!e.observaciones.isEmpty()}" style="overflow:hidden">
+      <h2 class="h2 suelto" style="padding:16px 16px 12px">Observaciones</h2>
+      <div class="tabla-wrap">
+        <table class="tabla">
+          <caption class="solo-lector">Observaciones del expediente</caption>
+          <thead><tr><th scope="col">Fecha</th><th scope="col">Motivo</th><th scope="col">Subsanación</th></tr></thead>
+          <tbody>
+            <tr th:each="o : ${e.observaciones}">
+              <td class="nowrap num" th:text="${@formato.fecha(o.fecha)}">01/01/2026</td>
+              <td th:text="${o.motivo}">Motivo</td>
+              <td th:text="${o.estaSubsanada()} ? ${o.subsanacion.descripcion()} : 'Pendiente'">Pendiente</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Confirmación de derivación: al confirmar se envía el formulario existente sin cambios -->
+<dialog class="modal" id="dialogo-derivar" aria-labelledby="dialogo-derivar-t" sec:authorize="hasRole('MESA_PARTES')">
+  <h2 id="dialogo-derivar-t" th:text="${'¿Derivar ' + e.numero + '?'}">¿Derivar EXP?</h2>
+  <p>El sistema asignará el área de destino según el trámite y avisará al responsable. El movimiento quedará registrado a su nombre.</p>
+  <form th:action="@{/expedientes/{n}/derivar(n=${e.numero})}" method="post">
+    <div class="acciones">
+      <button type="button" class="btn btn-sec" id="cancelar-derivar">Cancelar</button>
+      <button type="submit" class="btn btn-primario"><svg th:replace="~{fragments/iconos :: derivar(18)}"></svg>Confirmar derivación</button>
+    </div>
+  </form>
+</dialog>
+<script th:src="@{/js/derivar.js}" defer></script>
 </body>
 </html>

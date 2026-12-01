@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/cabecera :: head('Error · SGTD')}"></head>
+<body>
+<div class="pagina">
+  <header th:replace="~{fragments/cabecera :: cabecera('')}"></header>
+  <section class="franja">
+    <div class="ancho">
+      <div class="izq">
+        <div class="eyebrow" th:text="${status == 403} ? 'Acceso restringido' : 'No se pudo completar la solicitud'">Error</div>
+        <h1 class="titulo" th:text="${status == 403} ? 'Acceso denegado' : (${status == 404} ? 'Página no encontrada' : 'Ocurrió un error')">Error</h1>
+      </div>
+    </div>
+  </section>
+  <main class="ancho contenido">
+    <div class="tarjeta pad error-caja" role="alert">
+      <span class="codigo num" th:text="${status}">500</span>
+      <p class="nota" th:if="${status == 403}">Su rol no tiene permiso para esta acción o pantalla. Si cree que es un error, pida acceso al administrador del sistema.</p>
+      <p class="nota" th:if="${status == 404}">La dirección solicitada no existe.</p>
+      <p class="nota" th:unless="${status == 403 or status == 404}">El sistema no pudo procesar la solicitud. Intente de nuevo; si el problema continúa, avise al administrador.</p>
+      <div><a class="btn btn-primario" th:href="@{/}">Volver a Expedientes</a></div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

@@ -40,7 +40,7 @@ public class SeguridadConfig {
     @Order(2)
     SecurityFilterChain filtros(HttpSecurity http) throws Exception {
         http.authorizeHttpRequests(a -> a
-                        .requestMatchers("/estilo.css", "/login").permitAll()
+                        .requestMatchers("/css/**", "/js/**", "/img/**", "/login").permitAll()
                         .requestMatchers("/admin/**").hasRole(ADMIN)
                         .requestMatchers(HttpMethod.POST, "/**").hasRole(MESA_PARTES)
                         .anyRequest().authenticated())

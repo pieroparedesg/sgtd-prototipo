@@ -102,6 +102,12 @@ Cobertura de líneas global ~89 %; `ServicioDerivacion` al 100 % de líneas y ra
 En `src/test/java/.../infraestructura` están los dobles de prueba (repositorios y transacción en memoria,
 reloj manual y `EscenarioDemo`), que no forman parte de la aplicación.
 
+## Interfaz (rediseño)
+Plantillas Thymeleaf en `src/main/resources/templates` (con `fragments/cabecera.html` e `fragments/iconos.html`), estilos en
+`static/css/estilo.css`, scripts en `static/js` (`expedientes.js`: búsqueda y filtros; `derivar.js`: modal de confirmación) e imágenes en
+`static/img`. `DatosComunesVista` aporta a la cabecera la cuenta autenticada y el número de notificaciones pendientes. Las etiquetas de
+rol están en `messages.properties`. El diseño de referencia está en `src/docs/diseno`.
+
 ## Alcance
 Solo el caso de uso de derivación y la API IoT. Fuera del alcance: recuperar o cambiar contraseñas, editar otros datos de los usuarios, borrar usuarios, y registrar, observar o
 resolver expedientes desde la interfaz.

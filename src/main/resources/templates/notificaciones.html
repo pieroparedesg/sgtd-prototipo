@@ -1,65 +1,87 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SGTD - Notificaciones</title><link rel="stylesheet" th:href="@{/estilo.css}"></head>
+<head th:replace="~{fragments/cabecera :: head('Notificaciones · SGTD')}"></head>
 <body>
-<header>
-  <div class="cabecera">
-    <div class="entidad">Municipalidad Distrital de Los Olivos</div>
-    <h1>SGTD · Sistema de Gestión de Trámite Documentario</h1>
-  </div>
-  <nav><a th:href="@{/}">Expedientes</a><a th:href="@{/notificaciones}">Notificaciones y alertas</a>
-    <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/usuarios}">Usuarios</a>
-    <form class="sesion" th:action="@{/logout}" method="post">
-      <span sec:authentication="name"></span>
-      <button class="sec" type="submit">Cerrar sesión</button>
-    </form></nav>
-</header>
-<main>
-  <div class="msg ok" th:if="${ok}" th:text="${ok}"></div>
-  <div class="msg error" th:if="${error}" th:text="${error}"></div>
-  <h2>Notificaciones y alertas</h2>
-  <div class="barra">
-    <form sec:authorize="hasRole('MESA_PARTES')" th:action="@{/notificaciones/reintentar}" method="post"><button type="submit">Reintentar pendientes</button></form>
-    <form sec:authorize="hasRole('MESA_PARTES')" th:action="@{/plazos/verificar}" method="post"><button type="submit">Revisar plazos ahora</button></form>
-    <form sec:authorize="hasRole('MESA_PARTES')" th:action="@{/canal}" method="post">
-      <input type="hidden" name="volver" value="/notificaciones">
-      <input type="hidden" name="disponible" th:value="${!canalDisponible}">
-      <button class="sec" type="submit" th:text="${canalDisponible} ? 'Simular canal NO disponible' : 'Restablecer canal'"></button>
-    </form>
-    <span th:text="${'Canal de notificación: ' + (canalDisponible ? 'disponible' : 'NO disponible')}"></span>
-  </div>
+<div class="pagina">
+  <header th:replace="~{fragments/cabecera :: cabecera('notificaciones')}"></header>
 
-  <h3>Notificaciones de derivación</h3>
-  <div class="tabla"><table>
-    <tr><th>Fecha y hora</th><th>Expediente</th><th>Destinatario</th><th>Estado de envío</th><th>Intentos</th><th>Próximo reintento</th></tr>
-    <tr th:each="n : ${notificaciones}">
-      <td th:text="${@formato.fechaHora(n.fechaHora)}"></td>
-      <td th:text="${n.numeroExpediente}"></td>
-      <td th:text="${n.destinatario.nombres}"></td>
-      <td th:text="${n.estadoEnvio}"></td>
-      <td th:text="${n.intentos}"></td>
-      <td th:text="${@formato.fechaHora(n.proximoIntento)}"></td>
-    </tr>
-    <tr th:if="${notificaciones.isEmpty()}"><td colspan="6">Sin notificaciones.</td></tr>
-  </table></div>
+  <section class="franja">
+    <div class="ancho">
+      <div class="izq">
+        <div class="eyebrow">Avisos y plazos</div>
+        <h1 class="titulo">Notificaciones <span>y alertas</span></h1>
+        <p class="sub">Las pendientes se reintentan hasta 3 veces, cada 5 minutos.</p>
+      </div>
+      <div class="der">
+        <div class="stat"><b class="num aviso-n" th:text="${pendientes}">0</b><span>pendientes</span></div>
+        <div class="stat"><b class="num" th:text="${alertas.size()}">0</b><span>alertas de plazo</span></div>
+        <form sec:authorize="hasRole('MESA_PARTES')" th:action="@{/notificaciones/reintentar}" method="post" style="margin-left: 8px">
+          <button class="btn btn-primario" type="submit" th:disabled="${pendientes == 0}"><svg th:replace="~{fragments/iconos :: reintentar(18)}"></svg>Reintentar pendientes</button>
+        </form>
+        <form sec:authorize="hasRole('MESA_PARTES')" th:action="@{/plazos/verificar}" method="post">
+          <button class="btn btn-sec" type="submit"><svg th:replace="~{fragments/iconos :: reloj(18)}"></svg>Revisar plazos</button>
+        </form>
+      </div>
+    </div>
+  </section>
 
-  <h3>Alertas de plazo</h3>
-  <div class="tabla"><table>
-    <tr><th>Fecha y hora</th><th>Expediente</th><th>Área</th><th>Días restantes</th></tr>
-    <tr th:each="a : ${alertas}">
-      <td th:text="${@formato.fechaHora(a.fechaHora())}"></td>
-      <td th:text="${a.numeroExpediente()}"></td>
-      <td th:text="${a.area()}"></td>
-      <td th:text="${a.diasRestantes()}"></td>
-    </tr>
-    <tr th:if="${alertas.isEmpty()}"><td colspan="4">Sin alertas.</td></tr>
-  </table></div>
+  <main class="ancho contenido">
+    <div class="aviso aviso-ok" role="status" th:if="${ok}"><span class="texto"><svg th:replace="~{fragments/iconos :: ok(20)}"></svg><span th:text="${ok}"></span></span></div>
+    <div class="aviso aviso-error" role="alert" th:if="${error}"><span class="texto"><svg th:replace="~{fragments/iconos :: alerta(20)}"></svg><span th:text="${error}"></span></span></div>
 
-  <h3>Mensajes entregados por el canal simulado (desde que inició la aplicación)</h3>
-  <div class="tabla"><table>
-    <tr th:each="m : ${entregados}"><td th:text="${m}"></td></tr>
-    <tr th:if="${entregados.isEmpty()}"><td>Ninguno.</td></tr>
-  </table></div>
-</main>
+    <div class="fila-flex">
+      <section class="tarjeta col-a" style="overflow:hidden">
+        <h2 class="h2 suelto" style="padding:16px 16px 12px">Cola de notificaciones</h2>
+        <div class="tabla-wrap">
+          <table class="tabla">
+            <caption class="solo-lector">Cola de notificaciones de derivación</caption>
+            <thead><tr><th scope="col">Fecha y hora</th><th scope="col">Expediente</th><th scope="col">Destinatario</th><th scope="col">Estado</th><th scope="col">Intentos</th><th scope="col">Próximo reintento</th></tr></thead>
+            <tbody>
+              <tr th:each="n : ${notificaciones}">
+                <td class="nowrap num" th:text="${@formato.fechaHora(n.fechaHora)}">01/01/2026 00:00</td>
+                <td class="num-col num"><a th:href="@{/expedientes/{x}(x=${n.numeroExpediente})}" th:text="${n.numeroExpediente}">EXP</a></td>
+                <td><span th:text="${n.destinatario.nombres}">Destinatario</span><small th:if="${n.destinatario.area != null}" th:text="${n.destinatario.area.nombre}">Área</small></td>
+                <td><span class="badge" th:attr="data-estado=${n.estadoEnvio}" th:text="${n.estadoEnvio}">ENVIADA</span></td>
+                <td class="num" th:text="${n.intentos}">1</td>
+                <td class="nowrap num" th:text="${@formato.fechaHora(n.proximoIntento)}">—</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="sin-datos" th:if="${notificaciones.isEmpty()}">Sin notificaciones.</div>
+      </section>
+
+      <section class="tarjeta pad col-b">
+        <h2 class="h2">Alertas de plazo</h2>
+        <div class="aviso aviso-plazo" role="status" th:each="a : ${alertas}">
+          <span class="texto"><svg th:replace="~{fragments/iconos :: alerta(20)}"></svg>
+            <span><strong class="num" th:text="${a.numeroExpediente()}">EXP</strong> · <span th:text="${a.area()}">Área</span> · <span th:text="${a.diasRestantes() + (a.diasRestantes() == 1 ? ' día restante' : ' días restantes')}">2 días restantes</span>
+              <small class="num" style="display:block" th:text="${@formato.fechaHora(a.fechaHora())}">01/01/2026 00:00</small></span></span>
+          <a class="act" style="color:#6B3300" th:href="@{/expedientes/{x}(x=${a.numeroExpediente()})}">Ver expediente<svg th:replace="~{fragments/iconos :: flecha(16)}"></svg></a>
+        </div>
+        <p class="nota" th:if="${alertas.isEmpty()}">Sin alertas.</p>
+      </section>
+    </div>
+
+    <section class="tarjeta pad">
+      <h2 class="h2">Canal de notificación (simulado)</h2>
+      <form sec:authorize="hasRole('MESA_PARTES')" class="canal" th:action="@{/canal}" method="post">
+        <input type="hidden" name="volver" value="/notificaciones">
+        <input type="hidden" name="disponible" th:value="${!canalDisponible}">
+        <button class="btn btn-sec" type="submit" th:text="${canalDisponible} ? 'Simular canal NO disponible' : 'Restablecer canal'"></button>
+        <span class="nota" th:text="${'Canal de notificación: ' + (canalDisponible ? 'disponible' : 'NO disponible')}"></span>
+      </form>
+      <p class="nota" sec:authorize="!hasRole('MESA_PARTES')" th:text="${'Canal de notificación: ' + (canalDisponible ? 'disponible' : 'NO disponible')}"></p>
+      <h3 style="margin:8px 0 0; font-size:15px">Mensajes entregados por el canal simulado (desde que inició la aplicación)</h3>
+      <div class="tabla-wrap" th:unless="${entregados.isEmpty()}">
+        <table class="tabla">
+          <caption class="solo-lector">Mensajes entregados</caption>
+          <tbody><tr th:each="m : ${entregados}"><td th:text="${m}">Mensaje</td></tr></tbody>
+        </table>
+      </div>
+      <p class="nota" th:if="${entregados.isEmpty()}">Ninguno.</p>
+    </section>
+  </main>
+</div>
 </body>
 </html>

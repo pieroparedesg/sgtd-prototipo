@@ -1,59 +1,77 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SGTD - Usuarios</title><link rel="stylesheet" th:href="@{/estilo.css}"></head>
+<head th:replace="~{fragments/cabecera :: head('Usuarios · SGTD')}"></head>
 <body>
-<header>
-  <div class="cabecera">
-    <div class="entidad">Municipalidad Distrital de Los Olivos</div>
-    <h1>SGTD · Sistema de Gestión de Trámite Documentario</h1>
-  </div>
-  <nav><a th:href="@{/}">Expedientes</a><a th:href="@{/notificaciones}">Notificaciones y alertas</a>
-    <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/usuarios}">Usuarios</a>
-    <form class="sesion" th:action="@{/logout}" method="post">
-      <span sec:authentication="name"></span>
-      <button class="sec" type="submit">Cerrar sesión</button>
-    </form></nav>
-</header>
-<main>
-  <div class="msg ok" th:if="${ok}" th:text="${ok}"></div>
-  <div class="msg error" th:if="${error}" th:text="${error}"></div>
-  <h2>Usuarios</h2>
-  <div class="tabla"><table>
-    <tr><th>Email</th><th>Nombre completo</th><th>Rol</th><th>Cambiar rol</th><th>Estado</th><th></th></tr>
-    <tr th:each="u : ${usuarios}">
-      <td th:text="${u.email}"></td>
-      <td th:text="${u.nombreCompleto}"></td>
-      <td th:text="${u.rol}"></td>
-      <td>
-        <form class="enlinea" th:action="@{/admin/usuarios/{id}/rol(id=${u.id})}" method="post">
-          <select name="rol" th:aria-label="${'Rol de ' + u.email}">
-            <option th:each="r : ${roles}" th:value="${r}" th:text="${r}" th:selected="${r == u.rol}"></option>
-          </select>
-          <button class="sec" type="submit">Cambiar</button>
-        </form>
-      </td>
-      <td th:text="${u.activo} ? 'Activo' : 'Inactivo'"></td>
-      <td>
-        <form th:action="@{/admin/usuarios/{id}/estado(id=${u.id})}" method="post">
-          <input type="hidden" name="activo" th:value="${!u.activo}">
-          <button class="sec" type="submit" th:text="${u.activo} ? 'Desactivar' : 'Activar'"></button>
-        </form>
-      </td>
-    </tr>
-  </table></div>
+<div class="pagina">
+  <header th:replace="~{fragments/cabecera :: cabecera('usuarios')}"></header>
 
-  <h3>Crear usuario</h3>
-  <form class="formulario" th:action="@{/admin/usuarios}" method="post">
-    <label>Email <input type="text" name="email"></label>
-    <label>Nombre completo <input type="text" name="nombre"></label>
-    <label>Contraseña <input type="password" name="clave" autocomplete="new-password"></label>
-    <label>Rol
-      <select name="rol">
-        <option th:each="r : ${roles}" th:value="${r}" th:text="${r}"></option>
-      </select>
-    </label>
-    <button type="submit">Crear usuario</button>
-  </form>
-</main>
+  <section class="franja">
+    <div class="ancho">
+      <div class="izq">
+        <div class="eyebrow">Administración</div>
+        <h1 class="titulo">Usuarios</h1>
+        <p class="sub">Cree cuentas, cambie roles o desactive el acceso. El cambio de rol rige desde el siguiente inicio de sesión.</p>
+      </div>
+      <div class="der">
+        <div class="stat"><b class="num" th:text="${usuarios.size()}">0</b><span>cuentas</span></div>
+        <div class="stat"><b class="num ok-n" th:text="${usuarios.?[activo].size()}">0</b><span>activas</span></div>
+      </div>
+    </div>
+  </section>
+
+  <main class="ancho contenido">
+    <div class="aviso aviso-ok" role="status" th:if="${ok}"><span class="texto"><svg th:replace="~{fragments/iconos :: ok(20)}"></svg><span th:text="${ok}"></span></span></div>
+    <div class="aviso aviso-error" role="alert" th:if="${error}"><span class="texto"><svg th:replace="~{fragments/iconos :: alerta(20)}"></svg><span th:text="${error}"></span></span></div>
+
+    <section class="tarjeta pad">
+      <h2 class="h2">Nuevo usuario</h2>
+      <form class="nuevo-usuario" th:action="@{/admin/usuarios}" method="post">
+        <div class="grupo"><label for="n">Nombre completo</label><input class="campo" id="n" type="text" name="nombre" autocomplete="off"></div>
+        <div class="grupo"><label for="e">Correo</label><input class="campo" id="e" type="text" name="email" autocomplete="off"></div>
+        <div class="grupo"><label for="p">Contraseña</label><input class="campo" id="p" type="password" name="clave" autocomplete="new-password"></div>
+        <div class="grupo"><label for="r">Rol</label>
+          <select class="campo" id="r" name="rol">
+            <option th:each="r : ${roles}" th:value="${r}" th:text="#{'rol.' + ${r.name()}}">Rol</option>
+          </select></div>
+        <button class="btn btn-primario" type="submit"><svg th:replace="~{fragments/iconos :: mas(18)}"></svg>Crear</button>
+      </form>
+    </section>
+
+    <section class="tarjeta" style="overflow:hidden">
+      <div class="tabla-wrap">
+        <table class="tabla ancha">
+          <caption class="solo-lector">Usuarios del sistema</caption>
+          <thead><tr><th scope="col">Usuario</th><th scope="col">Rol</th><th scope="col">Estado</th><th scope="col">Acceso</th></tr></thead>
+          <tbody>
+            <tr th:each="u : ${usuarios}">
+              <td class="usuario-celda"><b th:text="${u.nombreCompleto}">Nombre</b><span th:text="${u.email}">correo</span></td>
+              <td style="padding: 10px 16px">
+                <form class="en-tabla" th:action="@{/admin/usuarios/{id}/rol(id=${u.id})}" method="post">
+                  <div class="rol-grupo">
+                    <div class="sel">
+                      <select name="rol" th:aria-label="${'Rol de ' + u.nombreCompleto}">
+                        <option th:each="r : ${roles}" th:value="${r}" th:text="#{'rol.' + ${r.name()}}" th:selected="${r == u.rol}">Rol</option>
+                      </select>
+                      <svg th:replace="~{fragments/iconos :: desplegar(16)}"></svg>
+                    </div>
+                    <button type="submit"><svg th:replace="~{fragments/iconos :: ok(16)}"></svg>Aplicar</button>
+                  </div>
+                </form>
+              </td>
+              <td><span class="badge" th:attr="data-estado=${u.activo} ? 'Activo' : 'Inactivo'" th:text="${u.activo} ? 'Activo' : 'Inactivo'">Activo</span></td>
+              <td style="padding: 8px 12px">
+                <span class="act inerte" th:if="${usuarioActual != null and usuarioActual.email == u.email}">Su propia cuenta</span>
+                <form class="en-tabla" th:unless="${usuarioActual != null and usuarioActual.email == u.email}" th:action="@{/admin/usuarios/{id}/estado(id=${u.id})}" method="post">
+                  <input type="hidden" name="activo" th:value="${!u.activo}">
+                  <button type="submit" class="act" th:classappend="${u.activo} ? 'peligro'" th:text="${u.activo} ? 'Desactivar' : 'Activar'">Desactivar</button>
+                </form>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
 </body>
 </html>

@@ -1,36 +1,103 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SGTD - Expedientes</title><link rel="stylesheet" th:href="@{/estilo.css}"></head>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/cabecera :: head('Expedientes · SGTD')}"></head>
 <body>
-<header>
-  <div class="cabecera">
-    <div class="entidad">Municipalidad Distrital de Los Olivos</div>
-    <h1>SGTD · Sistema de Gestión de Trámite Documentario</h1>
-  </div>
-  <nav><a th:href="@{/}">Expedientes</a><a th:href="@{/notificaciones}">Notificaciones y alertas</a>
-    <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/usuarios}">Usuarios</a>
-    <form class="sesion" th:action="@{/logout}" method="post">
-      <span sec:authentication="name"></span>
-      <button class="sec" type="submit">Cerrar sesión</button>
-    </form></nav>
-</header>
-<main>
-  <div class="msg ok" th:if="${ok}" th:text="${ok}"></div>
-  <div class="msg error" th:if="${error}" th:text="${error}"></div>
-  <h2>Expedientes</h2>
-  <div class="tabla"><table>
-    <tr><th>N.º</th><th>Asunto</th><th>Trámite</th><th>Estado</th><th>Área actual</th><th>Fecha límite</th><th></th></tr>
-    <tr th:each="e : ${expedientes}">
-      <td th:text="${e.numero}"></td>
-      <td th:text="${e.asunto}"></td>
-      <td th:text="${e.tipoTramite.nombre}"></td>
-      <td><span class="estado" th:attr="data-estado=${e.estado.nombre}" th:text="${e.estado.nombre}"></span></td>
-      <td th:text="${e.areaActual.nombre}"></td>
-      <td th:text="${@formato.fecha(e.calcularFechaLimite())}"
-          th:classappend="${e.calcularDiasRestantes(hoy) < 0} ? 'venc'"></td>
-      <td><a th:href="@{/expedientes/{n}(n=${e.numero})}">Ver / derivar</a></td>
-    </tr>
-  </table></div>
-</main>
+<div class="pagina">
+  <header th:replace="~{fragments/cabecera :: cabecera('expedientes')}"></header>
+
+  <section class="franja">
+    <div class="ancho">
+      <div class="izq">
+        <div class="eyebrow">Bandeja de trámites</div>
+        <h1 class="titulo">Expedientes</h1>
+        <p class="sub">Todos los trámites en curso. Filtre por estado, área o número.</p>
+      </div>
+      <div class="der">
+        <div class="stat"><b class="num" th:text="${expedientes.size()}">0</b><span>en la bandeja</span></div>
+        <div class="stat"><b class="num aviso-n" id="por-vencer">0</b><span>por vencer</span></div>
+        <a class="btn btn-sec" th:href="@{/notificaciones}" style="margin-left: 8px"><svg th:replace="~{fragments/iconos :: reloj(18)}"></svg>Revisar plazos</a>
+      </div>
+    </div>
+  </section>
+
+  <main class="ancho contenido" th:with="total=${expedientes.size()}">
+    <div class="aviso aviso-ok" role="status" th:if="${ok}"><span class="texto"><svg th:replace="~{fragments/iconos :: ok(20)}"></svg><span th:text="${ok}"></span></span></div>
+    <div class="aviso aviso-error" role="alert" th:if="${error}"><span class="texto"><svg th:replace="~{fragments/iconos :: alerta(20)}"></svg><span th:text="${error}"></span></span></div>
+
+    <div class="kpis">
+      <button type="button" class="kpi" data-estado="Registrado" aria-pressed="false" th:with="n=${expedientes.?[estado.nombre == 'Registrado'].size()}">
+        <span class="linea"><span class="n num" th:text="${n}">0</span><span class="txt"><b>Registrados</b><span>Esperan ser derivados</span></span></span>
+        <span class="barra"><span th:style="'width:' + ${total == 0 ? 0 : n * 100 / total} + '%'"></span></span>
+      </button>
+      <button type="button" class="kpi" data-estado="En trámite" aria-pressed="false" th:with="n=${expedientes.?[estado.nombre == 'En trámite'].size()}">
+        <span class="linea"><span class="n num" th:text="${n}">0</span><span class="txt"><b>En trámite</b><span>En manos de un área</span></span></span>
+        <span class="barra"><span th:style="'width:' + ${total == 0 ? 0 : n * 100 / total} + '%'"></span></span>
+      </button>
+      <button type="button" class="kpi" data-estado="Observado" aria-pressed="false" th:with="n=${expedientes.?[estado.nombre == 'Observado'].size()}">
+        <span class="linea"><span class="n num" th:text="${n}">0</span><span class="txt"><b>Observados</b><span>Piden subsanación</span></span></span>
+        <span class="barra"><span th:style="'width:' + ${total == 0 ? 0 : n * 100 / total} + '%'"></span></span>
+      </button>
+      <button type="button" class="kpi" data-estado="Resuelto" aria-pressed="false" th:with="n=${expedientes.?[estado.nombre == 'Resuelto'].size()}">
+        <span class="linea"><span class="n num" th:text="${n}">0</span><span class="txt"><b>Resueltos</b><span>Atención concluida</span></span></span>
+        <span class="barra"><span th:style="'width:' + ${total == 0 ? 0 : n * 100 / total} + '%'"></span></span>
+      </button>
+    </div>
+
+    <div class="aviso aviso-plazo" role="status" id="aviso-plazo" hidden>
+      <span class="texto"><svg th:replace="~{fragments/iconos :: alerta(20)}"></svg><span id="aviso-plazo-texto"></span></span>
+      <a class="act" id="aviso-plazo-enlace" href="#" style="color:#6B3300">Ver expediente<svg th:replace="~{fragments/iconos :: flecha(16)}"></svg></a>
+    </div>
+
+    <div class="tarjeta" style="overflow: hidden">
+      <div class="filtros">
+        <div class="buscador">
+          <svg th:replace="~{fragments/iconos :: buscar(18)}"></svg>
+          <input class="campo" type="search" id="filtro-q" aria-label="Buscar por número de expediente o trámite" placeholder="Buscar por N.º de expediente o trámite" autocomplete="off">
+        </div>
+        <select class="campo" id="filtro-area" aria-label="Filtrar por área" style="min-width: 190px">
+          <option value="">Todas las áreas</option>
+        </select>
+        <select class="campo" id="filtro-estado" aria-label="Filtrar por estado">
+          <option value="">Todos los estados</option>
+          <option>Registrado</option><option>En trámite</option><option>Observado</option><option>Resuelto</option>
+        </select>
+        <button type="button" class="btn btn-sec" id="filtro-limpiar" hidden><svg th:replace="~{fragments/iconos :: cerrar(16)}"></svg>Limpiar</button>
+        <span class="conteo num" id="conteo" role="status" th:text="${'Mostrando ' + total + ' de ' + total}">Mostrando 0 de 0</span>
+      </div>
+      <div class="tabla-wrap">
+        <table class="tabla ancha" id="tabla-expedientes">
+          <caption class="solo-lector">Lista de expedientes</caption>
+          <thead>
+            <tr>
+              <th scope="col">N.º expediente</th><th scope="col">Trámite</th><th scope="col">Estado</th>
+              <th scope="col">Área actual</th><th scope="col">Fecha límite</th>
+              <th scope="col"><span class="solo-lector">Acción</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="e : ${expedientes}" th:with="dias=${e.calcularDiasRestantes(hoy)}"
+                data-fila th:attr="data-numero=${e.numero},data-estado=${e.estado.nombre},data-area=${e.areaActual.nombre},data-dias=${dias},data-limite=${@formato.fecha(e.calcularFechaLimite())}">
+              <td class="num-col num" th:text="${e.numero}">EXP-0000</td>
+              <td><span th:text="${e.tipoTramite.nombre}">Trámite</span><small th:text="${e.asunto}">Asunto</small></td>
+              <td><span class="badge" th:attr="data-estado=${e.estado.nombre}" th:text="${e.estado.nombre}">Estado</span></td>
+              <td th:text="${e.areaActual.nombre}">Área</td>
+              <td class="nowrap num">
+                <span th:text="${@formato.fecha(e.calcularFechaLimite())}">01/01/2026</span>
+                <!-- Plazo crítico: 3 días o menos (umbral de las alertas de plazo del sistema) -->
+                <span class="badge plazo" th:if="${e.estado.nombre != 'Resuelto' and dias >= 0 and dias <= 3}"
+                      th:text="${dias == 0} ? 'Vence hoy' : (${dias == 1} ? 'Vence en 1 día' : 'Vence en ' + ${dias} + ' días')">Vence en 2 días</span>
+                <span class="badge vencido" th:if="${e.estado.nombre != 'Resuelto' and dias < 0}">Vencido</span>
+              </td>
+              <td class="acc"><a class="act" th:href="@{/expedientes/{n}(n=${e.numero})}"><svg th:replace="~{fragments/iconos :: ojo(16)}"></svg>Ver detalle</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="sin-datos" id="sin-resultados" hidden>No hay expedientes que coincidan con la búsqueda.</div>
+      <div class="sin-datos" th:if="${expedientes.isEmpty()}">Todavía no hay expedientes registrados.</div>
+    </div>
+  </main>
+</div>
+<script th:src="@{/js/expedientes.js}" defer></script>
 </body>
 </html>
