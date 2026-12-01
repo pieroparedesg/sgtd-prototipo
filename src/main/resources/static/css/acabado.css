@@ -120,3 +120,38 @@ nav.tabs::after {
 .buscar-cab kbd { border-color: #B8C4D4; color: var(--texto-2); background: #F4F6F9; }
 .buscar-cab:hover { background: #fff; }
 .buscar-cab:hover span { color: var(--azul-osc); }
+
+/* Portada: silueta de ciudad en trazo fino, abajo a la izquierda (las casillas quedan encima) */
+.login-hero img.ciudad { position: absolute; left: 32px; bottom: 6px; width: min(560px, 48%); height: auto; pointer-events: none; }
+.login-hero .texto { padding-bottom: 190px; }
+@media (max-width: 960px) {
+  .login-hero img.ciudad { width: 78%; left: 12px; opacity: .8; }
+  .login-hero .texto { padding-bottom: 130px; }
+}
+
+
+/* ---------- Íconos y dibujos de trazo fino ---------- */
+.ico-area { width: 30px; height: 30px; flex: none; fill: none; stroke: var(--azul); stroke-width: 1.7; stroke-linejoin: miter; }
+.ico-area .n { stroke: var(--naranja); stroke-width: 1.9; }
+.ico-area.grande { width: 56px; height: 56px; stroke-width: 1.4; opacity: .8; margin-bottom: 2px; }
+.col-nombre { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.fl-tit { display: flex; align-items: flex-start; gap: 10px; }
+.fl-tit .ico-area { width: 34px; height: 34px; margin-top: -2px; }
+
+.vacio-ilus { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 22px 20px 26px; }
+.vacio-ilus .ilus { max-width: 100%; height: auto; margin-bottom: 4px; }
+.vacio-ilus b { color: var(--texto); font-size: 15.5px; }
+.vacio-ilus span { font-size: 14px; max-width: 380px; line-height: 1.45; }
+.error-caja .ilus { display: block; margin-bottom: 6px; }
+
+/* Silueta de ciudad al final de cada página, como pie (la franja del título queda limpia) */
+.franja::after { opacity: .09; }
+.pagina::after {
+  content: ''; display: block; margin-top: auto; height: 64px; flex: none;
+  background: url('../img/ciudad-franja.svg') left bottom / auto 60px repeat-x, linear-gradient(180deg, transparent 0%, #E6EEF8 100%);
+  border-bottom: 4px solid var(--azul);
+  opacity: .9; pointer-events: none;
+}
+.pagina > main.contenido { margin-bottom: 36px; }
+@media (max-width: 960px) { .pagina::after { height: 46px; background-size: auto 42px, auto; } }
+

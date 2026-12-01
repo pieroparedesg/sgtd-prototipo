@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="170" viewBox="0 0 640 170" fill="none" stroke-linejoin="miter">
+  <!-- Silueta de ciudad en trazo fino para la portada del inicio de sesión -->
+  <g stroke="#FFFFFF" stroke-width="1.6" stroke-opacity=".5">
+    <!-- suelo -->
+    <path d="M0 166 H640"/>
+    <!-- árbol 1 -->
+    <circle cx="34" cy="128" r="17"/><path d="M34 145 V166 M34 150 l-7 -7 M34 154 l6 -6"/>
+    <!-- edificio bajo -->
+    <path d="M60 166 V112 H104 V166"/>
+    <path d="M70 124 h8 v8 h-8z M86 124 h8 v8 h-8z M70 142 h8 v8 h-8z M86 142 h8 v8 h-8z"/>
+    <!-- torre alta -->
+    <path d="M118 166 V52 H168 V166 M130 52 V40 H156 V52"/>
+    <path d="M128 64 h8 v8 h-8z M150 64 h8 v8 h-8z M128 82 h8 v8 h-8z M150 82 h8 v8 h-8z M128 100 h8 v8 h-8z M150 100 h8 v8 h-8z M128 118 h8 v8 h-8z M150 118 h8 v8 h-8z M136 146 h14 v20"/>
+    <!-- edificio medio -->
+    <path d="M182 166 V92 H226 V166"/>
+    <path d="M192 104 h8 v8 h-8z M208 104 h8 v8 h-8z M192 122 h8 v8 h-8z M208 122 h8 v8 h-8z M192 140 h8 v8 h-8z M208 140 h8 v8 h-8z"/>
+    <!-- árbol 2 -->
+    <circle cx="250" cy="134" r="14"/><circle cx="264" cy="126" r="10"/><path d="M254 148 V166 M254 154 l-6 -6"/>
+    <!-- edificio con techo a dos aguas -->
+    <path d="M282 166 V118 L310 98 L338 118 V166"/>
+    <path d="M296 128 h8 v8 h-8z M316 128 h8 v8 h-8z M303 148 h14 v18"/>
+    <!-- bloque ancho -->
+    <path d="M352 166 V104 H412 V166"/>
+    <path d="M362 116 h10 v8 h-10z M382 116 h10 v8 h-10z M362 134 h10 v8 h-10z M382 134 h10 v8 h-10z M362 152 h10 v8 h-10z M382 152 h10 v8 h-10z M402 116 v44"/>
+    <!-- árbol 3 -->
+    <circle cx="438" cy="138" r="13"/><path d="M438 151 V166"/>
+    <!-- edificio lejano -->
+    <path d="M462 166 V126 H496 V166 M470 136 h7 v7 h-7z M483 136 h7 v7 h-7z M470 150 h7 v7 h-7z"/>
+    <!-- árbol 4 -->
+    <circle cx="522" cy="142" r="11"/><path d="M522 153 V166"/>
+  </g>
+  <!-- detalles naranjas: ventanas encendidas y antena -->
+  <g stroke="#EE7621" stroke-width="1.8" stroke-opacity=".85">
+    <path d="M150 82 h8 v8 h-8z M208 122 h8 v8 h-8z M382 134 h10 v8 h-10z"/>
+    <path d="M143 40 V28 M138 28 h10"/>
+  </g>
+</svg>

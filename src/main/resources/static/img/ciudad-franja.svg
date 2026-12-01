@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="620" height="90" viewBox="0 0 620 90" fill="none">
+  <!-- Silueta de ciudad para el pie de la franja de título (azul institucional, tenue) -->
+  <g stroke="#0B4F9F" stroke-width="1.5" stroke-opacity=".38">
+    <path d="M0 89 H620"/>
+    <circle cx="22" cy="68" r="10"/><path d="M22 78 V89"/>
+    <path d="M44 89 V56 H78 V89 M52 64 h6 v6 h-6z M64 64 h6 v6 h-6z M52 76 h6 v6 h-6z M64 76 h6 v6 h-6z"/>
+    <path d="M92 89 V24 H128 V89 M100 24 V16 H120 V24 M100 34 h6 v6 h-6z M114 34 h6 v6 h-6z M100 48 h6 v6 h-6z M114 48 h6 v6 h-6z M100 62 h6 v6 h-6z M114 62 h6 v6 h-6z M106 89 v-12 h8 v12"/>
+    <circle cx="148" cy="72" r="9"/><circle cx="158" cy="66" r="7"/><path d="M150 81 V89"/>
+    <path d="M176 89 V62 L196 48 L216 62 V89 M186 70 h6 v6 h-6z M200 70 h6 v6 h-6z"/>
+    <path d="M232 89 V44 H276 V89 M240 52 h7 v6 h-7z M253 52 h7 v6 h-7z M240 66 h7 v6 h-7z M253 66 h7 v6 h-7z M268 52 v30"/>
+    <circle cx="296" cy="74" r="9"/><path d="M296 83 V89"/>
+    <path d="M316 89 V54 H372 V89 M316 54 L344 40 L372 54 M326 60 v22 M338 60 v22 M350 60 v22 M362 60 v22 M344 40 V28"/>
+    <path d="M392 89 V66 H420 V89 M398 72 h6 v6 h-6z M408 72 h6 v6 h-6z"/>
+    <circle cx="440" cy="72" r="10"/><path d="M440 82 V89"/>
+    <path d="M460 89 V36 H492 V89 M468 44 h6 v6 h-6z M480 44 h6 v6 h-6z M468 58 h6 v6 h-6z M480 58 h6 v6 h-6z M468 72 h6 v6 h-6z M480 72 h6 v6 h-6z"/>
+    <path d="M508 89 V60 H548 V89 M516 68 h7 v6 h-7z M530 68 h7 v6 h-7z"/>
+    <circle cx="572" cy="72" r="9"/><circle cx="584" cy="66" r="7"/><path d="M574 81 V89"/>
+    <path d="M604 89 V62 H620"/>
+  </g>
+  <g stroke="#EE7621" stroke-width="1.6" stroke-opacity=".7">
+    <path d="M114 48 h6 v6 h-6z M253 66 h7 v6 h-7z M480 58 h6 v6 h-6z"/>
+    <path d="M344 28 h10 v6 h-10"/>
+  </g>
+</svg>

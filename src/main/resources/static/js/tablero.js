@@ -21,6 +21,24 @@
     'Solicitud de acceso a la información pública': 'acc'
   };
 
+  // Íconos de trazo fino por área (mismo estilo que la silueta de ciudad). Trazo azul y un detalle naranja.
+  var ICONO_AREA = {
+    'Mesa de Partes': '<path d="M5 41H43M9 41V17H39V41"/><path d="M7 17l3-7h28l3 7"/><path d="M15 41V29h18v12M15 29h18"/><path class="n" d="M21 22h6v5h-6z"/>',
+    'Licencias y Fiscalización': '<path d="M5 41H43M9 41V20H39V41"/><path d="M7 20l2-8h30l2 8M7 20a4 4 0 0 0 8 0a4 4 0 0 0 9 0a4 4 0 0 0 8 0a4 4 0 0 0 9 0"/><path d="M14 41V28h8v13M27 28h8v7h-8z"/><path class="n" d="M27 31h8"/>',
+    'Asesoría Legal': '<path d="M5 41H43M24 8V36M16 41l8-5 8 5"/><path d="M10 14H38"/><path d="M10 14l-5 12h10zM38 14l-5 12h10z"/><path class="n" d="M5 26a5 3 0 0 0 10 0M33 26a5 3 0 0 0 10 0"/><circle class="n" cx="24" cy="8" r="2"/>',
+    'Servicios Públicos': '<path d="M5 41H43M14 41V11M14 11h9"/><path class="n" d="M20 11l3 5h-6z"/><circle cx="33" cy="27" r="8"/><path d="M33 35v6M33 38l-3-3"/>',
+    'Secretaría General': '<path d="M5 41H43M8 41V36H40V41M10 36V22M17 36V22M24 36V22M31 36V22M38 36V22M7 22H41L24 12z"/><path d="M24 12V4"/><path class="n" d="M24 4h7v4h-7"/>'
+  };
+  function iconoArea(area) {
+    var cuerpo = ICONO_AREA[area] || '<path d="M5 41H43M10 41V14H38V41M16 22h6v6h-6zM26 22h6v6h-6zM20 41V32h8v9"/>';
+    var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('viewBox', '0 0 48 48');
+    s.setAttribute('class', 'ico-area');
+    s.setAttribute('aria-hidden', 'true');
+    s.innerHTML = cuerpo;
+    return s;
+  }
+
   function fechaIso(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
   var hoy = fechaIso(bandeja.getAttribute('data-hoy'));
   function masDias(n) { var d = new Date(hoy); d.setDate(d.getDate() + n); return d; }
@@ -270,7 +288,10 @@
       var col = el('section', 'col-area');
       var cab = el('header', 'col-cab');
       var tit = el('div', 'col-tit');
-      tit.appendChild(el('h3', null, area));
+      var nombre = el('div', 'col-nombre');
+      nombre.appendChild(iconoArea(area));
+      nombre.appendChild(el('h3', null, area));
+      tit.appendChild(nombre);
       tit.appendChild(el('span', 'col-n num', String(todos.length)));
       cab.appendChild(tit);
       // Carga del área: por vencer / en curso / resueltos
@@ -289,6 +310,9 @@
         todos.forEach(function (e) { col.appendChild(tarjeta(e)); });
       } else {
         var v = el('div', 'col-vacia');
+        var dib = iconoArea(area);
+        dib.setAttribute('class', 'ico-area grande');
+        v.appendChild(dib);
         v.appendChild(el('b', null, hayFiltro ? 'Ningún expediente coincide' : 'Sin expedientes por ahora'));
         v.appendChild(el('span', null, hayFiltro ? 'Quite los filtros para ver todo lo que tiene el área.' : textoLlegada(area)));
         col.appendChild(v);
@@ -340,9 +364,12 @@
         caja.style.gridColumn = String(c + 1);
         caja.style.gridRow = String(par[1]);
         var cab = el('div', 'fl-cab');
-        var t = el('div');
-        t.appendChild(el('h3', null, area));
-        t.appendChild(el('small', null, c === 0 ? 'Punto de entrada' : textoRuta(area)));
+        var t = el('div', 'fl-tit');
+        t.appendChild(iconoArea(area));
+        var tt = el('div');
+        tt.appendChild(el('h3', null, area));
+        tt.appendChild(el('small', null, c === 0 ? 'Punto de entrada' : textoRuta(area)));
+        t.appendChild(tt);
         cab.appendChild(t);
         var n = el('div', 'fl-n');
         n.appendChild(el('b', 'num', String(curso.length)));

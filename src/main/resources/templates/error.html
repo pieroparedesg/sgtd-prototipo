@@ -14,6 +14,7 @@
   </section>
   <main class="ancho contenido">
     <div class="tarjeta pad error-caja" role="alert">
+      <svg th:replace="~{fragments/ilustraciones :: calle}"></svg>
       <span class="codigo num" th:text="${status}">500</span>
       <p class="nota" th:if="${status == 403}">Su rol no tiene permiso para esta acción o pantalla. Si cree que es un error, pida acceso al administrador del sistema.</p>
       <p class="nota" th:if="${status == 404}">La dirección solicitada no existe.</p>

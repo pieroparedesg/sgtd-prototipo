@@ -60,7 +60,11 @@
           </table>
         </div>
         <div class="sin-datos" data-filtro-vacio hidden>No hay notificaciones con ese estado.</div>
-        <div class="sin-datos" th:if="${notificaciones.isEmpty()}">Sin notificaciones.</div>
+        <div class="sin-datos vacio-ilus" th:if="${notificaciones.isEmpty()}">
+          <svg th:replace="~{fragments/ilustraciones :: buzon}"></svg>
+          <b>Sin notificaciones por ahora</b>
+          <span>Cuando un expediente se derive, aquí aparecerá el aviso al área destinataria y el estado de su envío.</span>
+        </div>
       </section>
 
       <section class="tarjeta pad col-b">
@@ -71,7 +75,11 @@
               <small class="num" style="display:block"><time th:attr="datetime=${a.fechaHora()},data-relativo=${a.fechaHora()}" th:text="${@formato.fechaHora(a.fechaHora())}">01/01/2026 00:00</time></small></span></span>
           <a class="act" style="color:#6B3300" th:href="@{/expedientes/{x}(x=${a.numeroExpediente()})}">Ver expediente<svg th:replace="~{fragments/iconos :: flecha(16)}"></svg></a>
         </div>
-        <p class="nota" th:if="${alertas.isEmpty()}">Sin alertas.</p>
+        <div class="sin-datos vacio-ilus" th:if="${alertas.isEmpty()}">
+          <svg th:replace="~{fragments/ilustraciones :: torre}"></svg>
+          <b>Sin alertas de plazo</b>
+          <span>Se generan cuando a un expediente le quedan 3 días o menos.</span>
+        </div>
       </section>
     </div>
 
