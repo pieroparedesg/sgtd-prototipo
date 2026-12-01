@@ -36,7 +36,7 @@
         <div class="sesion" id="sesion" th:if="${sesionMinutos != null}" aria-live="off"
              th:attr="data-minutos=${sesionMinutos},data-login=@{/login},data-renovar=@{/}">
           <svg th:replace="~{fragments/iconos :: reloj(16)}"></svg>
-          <span class="sesion-txt"><small>Cierra por inactividad en</small><b class="num" id="sesion-tiempo">--:--</b></span>
+          <span title="Tiempo para el cierre por inactividad">Sesión <b class="num" id="sesion-tiempo">--:--</b></span>
           <span class="sesion-barra" aria-hidden="true"><i></i></span>
           <button type="button" class="act" id="sesion-extender" hidden>Extender sesión</button>
           <span class="solo-lector" id="sesion-aviso" role="status"></span>

@@ -147,12 +147,12 @@ nav.tabs::after {
 /* Silueta de ciudad al final de cada página, como pie (la franja del título queda limpia) */
 .franja::after { opacity: .09; }
 .pagina::after {
-  content: ''; display: block; margin-top: auto; height: 64px; flex: none;
+  content: ''; display: block; margin-top: auto; height: 60px; flex: none;
   background: url('../img/ciudad-franja.svg') left bottom / auto 60px repeat-x, linear-gradient(180deg, transparent 0%, #E6EEF8 100%);
   border-bottom: 4px solid var(--azul);
   opacity: .9; pointer-events: none;
 }
-.pagina > main.contenido { margin-bottom: 36px; }
+.pagina > main.contenido { margin-bottom: 0; padding-bottom: 30px; }
 @media (max-width: 960px) { .pagina::after { height: 46px; background-size: auto 42px, auto; } }
 
 
@@ -161,26 +161,56 @@ nav.tabs::after {
 .cab::before { opacity: .55; }
 .cab::after { opacity: .45; }
 
-/* ---------- Chips de la cabecera: sesión, usuario y salir ---------- */
-.sesion, .chip-usuario, .btn-salir { background: #fff; border: 1px solid #CBD6E4; border-radius: 2px; box-shadow: 0 1px 2px rgba(15, 35, 70, .08); }
+/* ---------- Chips de la cabecera: sesión, usuario y salir ----------
+   Mismo tamaño y posición que el diseño original; solo se agregan detalles. */
+.sesion, .chip-usuario, .btn-salir { background: #fff; box-shadow: 0 1px 2px rgba(15, 35, 70, .08); }
 
-.sesion { position: relative; height: 52px; padding: 0 14px 0 12px; gap: 10px; overflow: hidden; }
+.sesion { position: relative; overflow: hidden; }
 .sesion > .ico { color: var(--azul); }
-.sesion-txt { display: flex; flex-direction: column; line-height: 1.1; }
-.sesion-txt small { font-size: 11px; font-weight: 700; color: var(--texto-2); letter-spacing: .01em; }
-.sesion-txt b { font-size: 17px; color: var(--azul-osc); }
 .sesion-barra { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #E6ECF4; }
 .sesion-barra i { display: block; height: 100%; width: calc(var(--resto, 1) * 100%); background: var(--azul); transition: width 1s linear; }
 .sesion.critico .sesion-barra i { background: var(--naranja); }
-.sesion.critico .sesion-txt b, .sesion.critico > .ico { color: #B45309; }
 
-.chip-usuario { position: relative; height: 52px; padding: 4px 16px 4px 5px; gap: 12px; border-left: 3px solid var(--azul); }
-.chip-usuario img { width: 42px; height: 42px; border: 1px solid #CBD6E4; background: #EEF3FA; }
-.chip-usuario .en-linea { position: absolute; left: 37px; bottom: 5px; width: 11px; height: 11px; background: #1E9E57; border: 2px solid #fff; border-radius: 50%; }
+.chip-usuario { position: relative; }
+.chip-usuario .en-linea { position: absolute; left: 34px; bottom: 4px; width: 10px; height: 10px; background: #1E9E57; border: 2px solid #fff; border-radius: 50%; }
 .chip-usuario .quien span { display: inline-flex; align-items: center; gap: 6px; }
-.chip-usuario .quien span::before { content: ''; width: 7px; height: 7px; background: var(--naranja); flex: none; }
+.chip-usuario .quien span::before { content: ''; width: 6px; height: 6px; background: var(--naranja); flex: none; }
 
-.btn-salir { height: 52px; padding: 0 14px 0 8px; gap: 10px; font-size: 15px; color: var(--azul-osc); }
-.btn-salir .ic-salir { width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; background: #E8F0FA; color: var(--azul); transition: background-color .15s, color .15s; }
+.btn-salir .ic-salir { display: inline-flex; }
 .btn-salir:hover { background: var(--azul); border-color: var(--azul); color: #fff; }
-.btn-salir:hover .ic-salir { background: rgba(255, 255, 255, .18); color: #fff; }
+
+
+/* ---------- Portada: rasgos con dibujos de trazo fino y animación en bucle ---------- */
+.rasgos .ic { width: 64px; height: 64px; }
+.rasgo { width: 52px; height: 52px; overflow: visible; }
+.rasgo .t { stroke: #fff; stroke-opacity: .85; stroke-width: 1.6; }
+.rasgo .n { stroke: #EE7621; stroke-width: 1.8; }
+.rasgo .punteada { stroke-dasharray: 3 3; stroke-opacity: .6; }
+.rasgo .r-aguja { transform-box: view-box; transform-origin: 28px 27px; }
+.rasgo .r-envio { offset-path: path('M14 24 Q28 4 42 18'); offset-rotate: 0deg; fill: #0A3F80; }
+@media (prefers-reduced-motion: no-preference) {
+  .rasgo .r-doc { animation: rasgo-archivar 3.2s ease-in-out infinite; }
+  .rasgo .r-aguja { animation: rasgo-girar 6s linear infinite; }
+  .rasgo .r-campana { animation: rasgo-avisar 2.4s ease-in-out infinite; }
+  .rasgo .r-envio { animation: rasgo-enviar 3.4s ease-in-out infinite; }
+}
+@media (prefers-reduced-motion: reduce) { .rasgo .r-envio { offset-distance: 50%; } }
+@keyframes rasgo-archivar { 0%, 100% { transform: translateY(0); } 45%, 55% { transform: translateY(-6px); } }
+@keyframes rasgo-girar { to { transform: rotate(360deg); } }
+@keyframes rasgo-avisar { 0%, 60%, 100% { opacity: 1; } 75% { opacity: .25; } }
+@keyframes rasgo-enviar {
+  0% { offset-distance: 0%; opacity: 0; }
+  12% { opacity: 1; }
+  80% { offset-distance: 100%; opacity: 1; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+/* Sin recuadro: los dibujos quedan sueltos, como la silueta de la ciudad */
+.rasgos .ic { width: auto; height: auto; border: 0; background: none; justify-content: flex-start; }
+.rasgo { width: 76px; height: 76px; }
+.rasgos li { gap: 8px; }
+
+/* Portada: bloque de texto, rasgos y ciudad un poco más separados del borde izquierdo */
+@media (min-width: 961px) {
+  .login-hero .texto { padding-left: clamp(80px, 7.5vw, 140px); }
+  .login-hero img.ciudad { left: calc(clamp(80px, 7.5vw, 140px) - 24px); }
+}

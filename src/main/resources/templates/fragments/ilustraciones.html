@@ -53,5 +53,36 @@
     <path d="M74 38 h18"/>
   </g>
 </svg>
+
+<!-- Portada (inicio de sesión): tres rasgos del sistema en trazo fino blanco, con animación suave en bucle -->
+<svg th:fragment="rasgoRegistro" class="rasgo" viewBox="0 0 56 56" fill="none" aria-hidden="true">
+  <path d="M6 50 H50" class="t"/>
+  <path d="M9 18 H22 L25 22 H47 V44 H9 Z" class="t"/>
+  <g class="r-doc">
+    <path d="M17 10 H35 L39 14 V38 H17 Z" class="t" fill="#0A3F80"/>
+    <path d="M21 18 H33 M21 23 H35 M21 28 H31" class="n"/>
+  </g>
+  <path d="M9 27 H47 L44 44 H12 Z" class="t" fill="#0A3F80"/>
+  <path d="M24 34 H32" class="n"/>
+</svg>
+
+<svg th:fragment="rasgoPlazos" class="rasgo" viewBox="0 0 56 56" fill="none" aria-hidden="true">
+  <path d="M6 50 H50" class="t"/>
+  <path d="M14 50 V40 M42 50 V40" class="t"/>
+  <circle cx="28" cy="27" r="15" class="t"/>
+  <path d="M28 14 V16 M28 38 V40 M15 27 H17 M39 27 H41" class="t"/>
+  <path d="M28 27 L22 23" class="t"/>
+  <path d="M28 27 V17" class="n r-aguja"/>
+  <circle cx="28" cy="27" r="1.6" fill="#EE7621"/>
+  <path d="M40 9 a3 3 0 0 1 6 0 c0 4 2 5 2 5 h-10 s2 -1 2 -5 M42 16 h2" class="n r-campana"/>
+</svg>
+
+<svg th:fragment="rasgoDerivacion" class="rasgo" viewBox="0 0 56 56" fill="none" aria-hidden="true">
+  <path d="M4 50 H52" class="t"/>
+  <path d="M7 50 V28 H21 V50 M11 34 h3 v3 h-3z M16 34 h3 v3 h-3z M12 50 v-6 h4 v6" class="t"/>
+  <path d="M35 50 V22 H49 V50 M39 28 h3 v3 h-3z M44 28 h3 v3 h-3z M39 36 h3 v3 h-3z M44 36 h3 v3 h-3z M40 50 v-6 h4 v6" class="t"/>
+  <path d="M14 24 Q28 4 42 18" class="t punteada"/>
+  <path class="n r-envio" d="M-3 -3.5 H2 L4 -1.5 V3.5 H-3 Z"/>
+</svg>
 </body>
 </html>
