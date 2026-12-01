@@ -183,7 +183,7 @@
 @media (max-width: 600px) { .cmd-pie-der, .cmd-der .badge { display: none; } .cmd-num { min-width: 56px; } }
 
 @media (max-width: 960px) {
-  .plazos { grid-template-columns: 1fr; }
+  .plazos { grid-template-columns: minmax(0, 1fr); }
   .vistas-ayuda { display: none; }
   .fl-lienzo { column-gap: 72px; }
 }

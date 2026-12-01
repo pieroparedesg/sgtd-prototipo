@@ -427,7 +427,7 @@ body.con-panel { overflow: hidden; }
 .ag-vacio { font-size: 13px; color: var(--texto-2); }
 .ag-habiles { margin: 0; padding-top: 10px; border-top: 1px solid #EDF1F6; font-size: 12.5px; color: var(--texto-2); line-height: 1.4; }
 .ag-habiles b { font-size: 20px; color: var(--azul-osc); margin-right: 2px; }
-@media (max-width: 1100px) { .cal-cuerpo { grid-template-columns: 1fr; } }
+@media (max-width: 1100px) { .cal-cuerpo { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- Avisos recientes ---------- */
 .avisos-bandeja { padding: 14px 16px; }
@@ -499,3 +499,173 @@ dialog[open] .tray-doc { animation: tray-viaje 2.2s ease-in-out .6s infinite; }
 /* Ancho de página: en monitores grandes el contenido aprovecha más espacio (cabecera, franja y tarjetas alineadas) */
 .ancho { max-width: 1440px; }
 @media (min-width: 1600px) { .ancho { padding-left: 32px; padding-right: 32px; } }
+
+
+/* ---------- Cabecera: chips a 60 px, campana de avisos y chip de la cuenta con avatar de persona ----------
+   El chip de la cuenta es el más grande del grupo (avatar 52 px, nombre 17 px, área y correo); los demás chips
+   crecen a la misma altura para que la fila quede alineada. */
+.cab-der { gap: 10px; align-items: stretch; margin-left: auto; }   /* si la fila se parte, los chips quedan a la derecha */
+.cab-der > * { flex: none; }
+.sesion { height: 60px; padding: 0 14px; }
+form.salir { display: flex; }
+.btn-salir { height: 60px; padding: 0 16px; font-size: 15px; }
+
+.chip-usuario { height: 60px; gap: 12px; padding: 0 18px 0 4px; border-color: #B9CDE8; min-width: 0; }
+.rol-mesa_partes { --rol: var(--naranja); }
+.rol-area { --rol: #6FA8EA; }
+.rol-admin { --rol: #94A3B8; }
+.avatar-persona { position: relative; width: 52px; height: 52px; flex: none; display: block; background: #DCE8F7; }
+.avatar-persona img { width: 100%; height: 100%; display: block; }
+/* Franja inferior con el color del rol, sobre la ilustración */
+.avatar-persona::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--rol, var(--naranja)); }
+.chip-usuario .en-linea { left: auto; right: -5px; bottom: -5px; width: 13px; height: 13px; }
+.chip-usuario .quien { gap: 1px; min-width: 0; }
+.chip-usuario .quien b { font-size: 17px; line-height: 1.15; color: var(--azul-osc); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
+.chip-usuario .quien-area { font-size: 13.5px; font-weight: 700; line-height: 1.25; color: var(--texto-2); white-space: nowrap; }
+.chip-usuario .quien span.quien-area::before { width: 7px; height: 7px; background: var(--rol, var(--naranja)); }
+.chip-usuario .quien-correo { font-size: 12px; line-height: 1.2; color: #64748B; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
+
+/* Campana */
+.campana { position: relative; display: flex; }
+.campana-btn { position: relative; width: 60px; height: 60px; display: flex; align-items: center; justify-content: center;
+  background: #fff; border: 1px solid var(--borde); border-radius: 2px; color: var(--azul); cursor: pointer; font-family: inherit;
+  box-shadow: 0 1px 2px rgba(15, 35, 70, .08); }
+.campana-btn::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: transparent; }
+.campana.con-nuevos .campana-btn::after { background: var(--naranja); }
+.campana-btn:hover { background: #EAF1FB; border-color: #B9CDE8; color: var(--azul-osc); }
+.campana.abierta .campana-btn { background: var(--azul); border-color: var(--azul); color: #fff; }
+.campana-cnt { position: absolute; top: -7px; right: -7px; min-width: 20px; height: 20px; padding: 0 5px; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--naranja); color: #1B1200; font-size: 12px; font-weight: 800; border-radius: 2px; box-shadow: 0 0 0 2px #fff; }
+.campana.abierta .campana-cnt { box-shadow: 0 0 0 2px var(--azul); }
+@media (prefers-reduced-motion: no-preference) {
+  .campana.con-nuevos:not(.abierta) .campana-btn > .ico { transform-origin: 50% 3px; animation: campana-aviso 3.6s ease-in-out 1s 2; }
+}
+@keyframes campana-aviso { 0%, 20%, 100% { transform: rotate(0); } 4% { transform: rotate(12deg); } 9% { transform: rotate(-10deg); } 14% { transform: rotate(5deg); } }
+
+.campana-panel { position: fixed; z-index: 60; width: 410px; max-width: calc(100vw - 16px); display: flex; flex-direction: column; overflow: hidden;
+  background: #fff; border: 1px solid var(--borde); border-top: 3px solid var(--azul); border-radius: 2px; box-shadow: 0 18px 40px -18px rgba(7, 47, 96, .45); }
+.campana-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 12px 10px 10px 16px; border-bottom: 1px solid var(--borde); }
+.campana-cab-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.campana-cab-txt b { font-size: 17px; font-weight: 800; color: var(--azul-osc); }
+.campana-cab-txt span { font-size: 12.5px; color: var(--texto-2); }
+.campana-cerrar { width: 40px; height: 40px; flex: none; display: flex; align-items: center; justify-content: center; border: 1px solid transparent; border-radius: 2px;
+  background: transparent; color: var(--texto-2); cursor: pointer; }
+.campana-cerrar:hover { background: #EAF1FB; border-color: #B9CDE8; color: var(--azul-osc); }
+.campana-lista { list-style: none; margin: 0; padding: 10px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; flex: 1 1 auto; min-height: 0; overscroll-behavior: contain; }
+.campana-it { flex: none; }
+.campana-it.es-nuevo { background: #F3F8FE; box-shadow: inset 0 0 0 1px #B9CDE8; }
+.campana-it.plazo.es-nuevo { background: #FFF5E4; }
+.campana-nuevo { display: inline-block; margin-right: 6px; padding: 1px 5px; font-size: 10.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+  vertical-align: 1px; background: var(--naranja); color: #1B1200; border-radius: 2px; }
+.campana-vacio { padding: 18px 16px 20px; text-align: center; color: var(--texto-2); }
+.campana-pie { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding: 6px 8px 6px 16px; border-top: 1px solid var(--borde); background: #F8FAFC; }
+.campana-pie .act { margin-left: auto; min-height: 40px; }
+.campana-pend { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 700; color: #7C3A00; }
+.campana-pend i { width: 8px; height: 8px; background: #D97706; flex: none; }
+
+@media (max-width: 1180px) { .chip-usuario .quien-correo { display: none; } }
+
+/* Avatar pequeño en la tabla de Usuarios (misma regla de avatar y color de rol que la cabecera) */
+.usuario-id { display: flex; align-items: center; gap: 12px; }
+.usuario-celda .avatar-persona.chico { width: 36px; height: 36px; }
+.avatar-persona.chico::after { height: 3px; }
+
+/* ---------- Cabecera en tableta y teléfono ---------- */
+@media (max-width: 1240px) { .cab .ancho { row-gap: 10px; } }
+@media (max-width: 600px) {
+  .marca { gap: 12px; }
+  .marca img { height: 44px; }
+  .marca .sistema { font-size: 19px; line-height: 1.1; }
+  .entidad-sub { font-size: 12.5px; }
+  .sistema-bloque { gap: 3px; }
+  /* Fila 1: la cuenta a todo el ancho. Fila 2: sesión, campana y salir */
+  .cab-der { width: 100%; margin-left: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; }
+  .chip-usuario { grid-column: 1 / -1; order: -1; height: 60px; }
+  .chip-usuario .quien b { max-width: none; }
+  .sesion, .btn-salir, .campana-btn { height: 48px; }
+  .campana-btn { width: 48px; }
+  .sesion { justify-content: flex-start; }
+  .btn-salir { padding: 0 14px; }
+
+  /* Pestañas de igual ancho con el ícono arriba; el buscador ocupa su propia fila */
+  nav.tabs .ancho { padding-left: 0; padding-right: 0; }
+  nav.tabs .tab { flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: center; gap: 2px; height: 58px; padding: 0 4px; font-size: 13.5px; text-align: center; }
+  nav.tabs .tab .contador { position: absolute; top: 5px; left: calc(50% + 8px); min-width: 20px; height: 20px; font-size: 12px; }
+  .buscar-cab { flex: 1 1 100%; order: 9; margin: 0 16px 10px; min-width: 0; height: 44px; font-size: 15px; }
+
+  /* Saludo de la bandeja: el botón "Ver solo los de mi área" baja debajo del texto */
+  .saludo { flex-wrap: wrap; }
+  .saludo > span { flex: 1 1 calc(100% - 40px); }
+  .saludo .saludo-ver { margin-left: 40px; min-height: 36px; }
+}
+
+/* ---------- Bandeja en teléfono: filtros, vistas Por áreas, Flujo y Calendario sin desbordes ---------- */
+@media (max-width: 720px) {
+  .fl-lienzo { align-items: stretch; }
+}
+@media (max-width: 600px) {
+  .filtros select.campo { flex: 1 1 100%; min-width: 0 !important; height: 44px; }
+  .chip-tipo { height: 36px; }
+  /* Por áreas: una columna casi completa a la vista y la siguiente asomando, con encaje al deslizar */
+  .tablero { grid-template-columns: repeat(5, minmax(250px, 84%)); scroll-snap-type: x mandatory; scroll-padding: 0 16px; }
+  .tablero > * { scroll-snap-align: start; }
+  /* Calendario: siete columnas de unos 42 px */
+  .calendario { padding-left: 10px; padding-right: 10px; }
+  .cal-grid { gap: 2px; }
+  .cal-dsem { padding: 0 2px 4px; font-size: 11px; letter-spacing: 0; text-align: center; }
+  .cal-dia { min-height: 58px; padding: 4px 3px; gap: 3px; }
+  .cal-sup { flex-wrap: wrap; gap: 2px; }
+  .cal-sup b { font-size: 13.5px; }
+  .cal-etq:not(.hoy) { display: none; }
+  .cal-etq.hoy { font-size: 9.5px; padding: 0 3px; }
+  .cal-chips { gap: 2px; }
+  .vchip { font-size: 10.5px; padding: 1px 2px; letter-spacing: -.01em; }
+  .cal-titulo { min-width: 0; font-size: 17px; }
+  .cal-ley-v { margin-left: 0; }
+}
+
+/* ---------- Usuarios en teléfono: cada cuenta como ficha (sin desplazamiento horizontal de la tabla) ---------- */
+@media (max-width: 600px) {
+  #tabla-usuarios { min-width: 0; }
+  #tabla-usuarios thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  #tabla-usuarios, #tabla-usuarios tbody, #tabla-usuarios tr, #tabla-usuarios td { display: block; width: 100%; }
+  #tabla-usuarios tbody tr { padding: 12px 16px; border-bottom: 1px solid var(--borde); }
+  #tabla-usuarios tbody tr[hidden] { display: none; }
+  #tabla-usuarios td { display: flex; align-items: center; gap: 8px; padding: 4px 0 !important; border: 0; white-space: normal; }
+  #tabla-usuarios td::before { flex: 0 0 64px; font-size: 12px; font-weight: 700; color: var(--texto-2); }
+  #tabla-usuarios td:nth-child(2)::before { content: 'Área'; }
+  #tabla-usuarios td:nth-child(3)::before { content: 'Rol'; }
+  #tabla-usuarios td:nth-child(4)::before { content: 'Estado'; }
+  #tabla-usuarios td:nth-child(5)::before { content: 'Acceso'; }
+  #tabla-usuarios td.usuario-celda { display: block; padding-bottom: 8px !important; }
+  #tabla-usuarios .usuario-celda div > span { overflow-wrap: anywhere; }
+  #tabla-usuarios td:nth-child(5) .act { min-height: 40px; padding-left: 0; }
+}
+
+/* ---------- Flujo entre áreas en tableta: columnas que caben (el número "en curso" ya no sale de la tarjeta) ---------- */
+@media (min-width: 721px) and (max-width: 1100px) {
+  .fl-lienzo { column-gap: 44px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .fl-area { min-width: 0; padding: 10px 12px; }
+  .fl-area div { min-width: 0; }   /* el nombre del responsable se recorta con "…" dentro de la tarjeta */
+  .fl-cab { flex-wrap: wrap; }
+  .fl-cab > :first-child { min-width: 0; flex: 1 1 140px; }
+  .fl-n { display: flex; align-items: baseline; gap: 5px; }
+  .fl-n b { display: inline; font-size: 24px; }
+}
+
+/* ---------- Trayecto Desde → Hacia en teléfono: en vertical, con la vía de arriba hacia abajo ---------- */
+@media (max-width: 480px) {
+  .trayecto { flex-direction: column; flex-wrap: nowrap; }
+  .tray-placa, .trayecto.compacto .tray-placa { flex: none; min-width: 0; }
+  .tray-via { flex: 0 0 40px; height: 40px; justify-content: center; }
+  .tray-via svg { width: 40px; flex: none; transform: rotate(90deg); }
+  .tray-doc { left: 50%; top: 0; margin: 0 0 0 -7px; }
+  dialog[open] .tray-doc { animation-name: tray-viaje-v; }
+  .tray-cod.ancho { margin-top: 8px; }
+}
+@keyframes tray-viaje-v { 0% { top: 0; opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { top: calc(100% - 16px); opacity: 0; } }
+
+/* ---------- Portada en teléfono: el velo cubre todo el ancho para que los rasgos se lean sobre la foto ---------- */
+@media (max-width: 960px) {
+  .login-hero .velo { background: linear-gradient(180deg, rgba(8, 52, 108, .94) 0%, rgba(10, 66, 133, .84) 55%, rgba(10, 66, 133, .7) 100%); }
+}

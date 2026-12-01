@@ -18,6 +18,7 @@
   <script th:src="@{/js/sesion.js}" defer></script>
   <script th:src="@{/js/mejoras.js}" defer></script>
   <script th:src="@{/js/buscador.js}" defer></script>
+  <script th:src="@{/js/campana.js}" defer></script>
 </head>
 <body>
 <!--
@@ -42,12 +43,63 @@
           <button type="button" class="act" id="sesion-extender" hidden>Extender sesión</button>
           <span class="solo-lector" id="sesion-aviso" role="status"></span>
         </div>
-        <div class="chip-usuario" th:if="${usuarioActual != null}" title="Sesión iniciada">
-          <!-- Regla del avatar (único lugar): si el primer nombre termina en "a" → mujer; si no → hombre. -->
-          <img th:with="primero=${#strings.toLowerCase(#strings.arraySplit(usuarioActual.nombreCompleto, ' ')[0])}"
-               th:src="${#strings.endsWith(primero, 'a')} ? @{/img/avatar-mujer.svg} : @{/img/avatar-hombre.svg}" alt="">
-          <span class="en-linea" aria-hidden="true"></span>
-          <div class="quien"><b th:text="${usuarioActual.nombreCompleto}">Nombre</b><span th:text="#{'rol.' + ${usuarioActual.rol.name()}}">Rol</span></div>
+        <!-- Campana de avisos (solo lectura): alertas de plazo y estado de las notificaciones (DatosComunesVista →
+             AvisosRecientes). El contador cuenta los avisos que llegaron desde la última vez que se abrió (static/js/campana.js). -->
+        <div class="campana" id="campana" th:if="${usuarioActual != null and avisosCampana != null}"
+             th:attr="data-usuario=${usuarioActual.email}">
+          <button type="button" class="campana-btn" id="campana-btn" aria-haspopup="true" aria-expanded="false" aria-controls="campana-panel"
+                  title="Avisos y alertas">
+            <svg th:replace="~{fragments/iconos :: campana(22)}"></svg>
+            <span class="campana-cnt num" id="campana-cnt" hidden>0</span>
+            <span class="solo-lector" id="campana-lector">Avisos y alertas</span>
+          </button>
+          <div class="campana-panel" id="campana-panel" role="region" aria-labelledby="campana-tit" hidden>
+            <div class="campana-cab">
+              <div class="campana-cab-txt">
+                <b class="t" id="campana-tit">Avisos y alertas</b>
+                <span th:if="${avisosTotal > 0}"><th:block th:text="${avisosCampana.size() < avisosTotal} ? ${avisosCampana.size() + ' más recientes de ' + avisosTotal} : ${avisosTotal == 1 ? '1 aviso' : avisosTotal + ' avisos'}">3 avisos</th:block><th:block th:if="${avisosAtencion > 0}" th:text="${' · ' + avisosAtencion + (avisosAtencion == 1 ? ' requiere' : ' requieren') + ' atención'}"> · 1 requiere atención</th:block></span>
+                <span th:if="${avisosTotal == 0}">Sin avisos por ahora</span>
+              </div>
+              <button type="button" class="campana-cerrar" id="campana-cerrar" aria-label="Cerrar avisos"><svg th:replace="~{fragments/iconos :: cerrar(18)}"></svg></button>
+            </div>
+            <ul class="campana-lista" th:unless="${avisosCampana.isEmpty()}">
+              <li th:each="a : ${avisosCampana}" class="aviso-it campana-it" th:classappend="${a.tipo()}" th:attr="data-fecha=${a.fechaHora()}">
+                <span class="aviso-ico" aria-hidden="true">
+                  <th:block th:if="${a.tipo() == 'plazo'}"><svg th:replace="~{fragments/iconos :: reloj(18)}"></svg></th:block>
+                  <th:block th:unless="${a.tipo() == 'plazo'}"><svg th:replace="~{fragments/iconos :: campana(18)}"></svg></th:block>
+                </span>
+                <div class="aviso-txt">
+                  <b><span class="campana-nuevo" hidden>Nuevo</span><th:block th:text="${a.titulo()}">Título</th:block></b>
+                  <p th:text="${a.texto()}">Texto</p>
+                  <small><time class="num" th:attr="datetime=${a.fechaHora()},data-relativo=${a.fechaHora()}" th:text="${@formato.fechaHora(a.fechaHora())}">01/12/2026 08:00</time>
+                    · <a th:href="@{/expedientes/{n}(n=${a.numero()})}" th:text="${'Ver ' + a.numero()}">Ver expediente</a></small>
+                </div>
+              </li>
+            </ul>
+            <div class="campana-vacio vacio-ilus" th:if="${avisosCampana.isEmpty()}">
+              <svg th:replace="~{fragments/ilustraciones :: buzon}"></svg>
+              <b>No hay avisos todavía</b>
+              <span>Aparecen al derivar un expediente o cuando la revisión de plazos encuentra uno por vencer.</span>
+            </div>
+            <div class="campana-pie">
+              <span th:if="${pendientes != null and pendientes > 0}" class="campana-pend"><i aria-hidden="true"></i><th:block th:text="${pendientes == 1 ? '1 notificación pendiente de envío' : pendientes + ' notificaciones pendientes de envío'}">1 pendiente</th:block></span>
+              <a class="act" th:href="@{/notificaciones}">Ver todas<svg th:replace="~{fragments/iconos :: flecha(16)}"></svg></a>
+            </div>
+          </div>
+        </div>
+        <!-- Chip de la cuenta: avatar de persona en ilustración plana (Formato.avatar); la franja inferior toma el color del rol.
+             Debajo del nombre, el área del funcionario (o el rol si no tiene área) y el correo de la cuenta. -->
+        <div class="chip-usuario" th:if="${usuarioActual != null}"
+             th:classappend="${'rol-' + #strings.toLowerCase(usuarioActual.rol.name())}"
+             th:with="rolTxt=#{'rol.' + ${usuarioActual.rol.name()}}"
+             th:attr="title=${'Sesión iniciada · Rol: ' + rolTxt}">
+          <span class="avatar-persona" aria-hidden="true"><img th:src="@{${@formato.avatar(usuarioActual)}}" alt="" width="52" height="52"><span class="en-linea"></span></span>
+          <div class="quien">
+            <b th:text="${usuarioActual.nombreCompleto}">Nombre</b>
+            <span class="quien-area" th:text="${areaUsuario != null ? areaUsuario : rolTxt}">Área</span>
+            <small class="quien-correo" th:text="${usuarioActual.email}">correo</small>
+          </div>
+          <span class="solo-lector" th:text="${', en línea, rol ' + rolTxt}"></span>
         </div>
         <form class="salir" th:action="@{/logout}" method="post">
           <button type="submit" class="act borde btn-salir"><span class="ic-salir"><svg th:replace="~{fragments/iconos :: salir(18)}"></svg></span>Salir</button>

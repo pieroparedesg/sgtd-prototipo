@@ -55,7 +55,9 @@
           <thead><tr><th scope="col">Usuario</th><th scope="col">Área</th><th scope="col">Rol</th><th scope="col">Estado</th><th scope="col">Acceso</th></tr></thead>
           <tbody>
             <tr th:each="u : ${usuarios}">
-              <td class="usuario-celda"><b th:text="${u.nombreCompleto}">Nombre</b><span th:text="${u.email}">correo</span></td>
+              <td class="usuario-celda"><div class="usuario-id">
+                <span class="avatar-persona chico" aria-hidden="true" th:classappend="${'rol-' + #strings.toLowerCase(u.rol.name())}"><img th:src="@{${@formato.avatar(u)}}" alt="" width="36" height="36"></span>
+                <div><b th:text="${u.nombreCompleto}">Nombre</b><span th:text="${u.email}">correo</span></div></div></td>
               <td class="area-celda" th:with="ar=${areasUsuario.get(u.email)}">
                 <span class="area-ico" th:attr="data-icono-area=${ar != null ? ar : 'Administración del sistema'}"></span>
                 <span th:text="${ar != null ? ar : 'Administración del sistema'}" th:classappend="${ar == null} ? 'sin-area'">Área</span>
