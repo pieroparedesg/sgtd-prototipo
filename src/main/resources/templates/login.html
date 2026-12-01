@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SGTD - Iniciar sesión</title><link rel="stylesheet" th:href="@{/estilo.css}"></head>
+<body>
+<header>
+  <div class="cabecera">
+    <div class="entidad">Municipalidad Distrital de Los Olivos</div>
+    <h1>SGTD · Sistema de Gestión de Trámite Documentario</h1>
+  </div>
+</header>
+<main>
+  <h2>Iniciar sesión</h2>
+  <div class="msg error" th:if="${param.error}">Usuario o contraseña incorrectos, o la cuenta está inactiva.</div>
+  <div class="msg error" th:if="${param.expirada}">Su sesión expiró por inactividad</div>
+  <div class="msg ok" th:if="${param.logout}">Sesión cerrada correctamente.</div>
+  <form class="formulario" th:action="@{/login}" method="post">
+    <label>Correo electrónico <input type="text" name="username" autofocus autocomplete="username"></label>
+    <label>Contraseña <input type="password" name="password" autocomplete="current-password"></label>
+    <button type="submit">Ingresar</button>
+  </form>
+</main>
+</body>
+</html>

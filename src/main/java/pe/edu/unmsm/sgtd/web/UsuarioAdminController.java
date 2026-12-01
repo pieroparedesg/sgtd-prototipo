@@ -39,6 +39,17 @@ public class UsuarioAdminController {
         return "redirect:/admin/usuarios";
     }
 
+    @PostMapping("/admin/usuarios/{id}/rol")
+    public String cambiarRol(@PathVariable Long id, @RequestParam(defaultValue = "") String rol, Authentication auth, RedirectAttributes ra) {
+        try {
+            Usuario u = servicio.cambiarRol(id, rol, auth.getName());
+            ra.addFlashAttribute("ok", "Rol de " + u.email() + " cambiado a " + u.rol() + ". Se aplica en su próximo inicio de sesión.");
+        } catch (ErrorUsuarioException ex) {
+            ra.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/admin/usuarios";
+    }
+
     @PostMapping("/admin/usuarios/{id}/estado")
     public String cambiarEstado(@PathVariable Long id, @RequestParam boolean activo, Authentication auth, RedirectAttributes ra) {
         try {

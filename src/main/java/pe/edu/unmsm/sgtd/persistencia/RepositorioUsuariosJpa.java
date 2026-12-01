@@ -22,7 +22,8 @@ public class RepositorioUsuariosJpa implements IRepositorioUsuarios {
     public Usuario guardar(Usuario u) {
         UsuarioEntity e = u.id() == null ? null : jpa.findById(u.id()).orElse(null);
         if (e == null) return dominio(jpa.save(new UsuarioEntity(u.email(), u.nombreCompleto(), u.claveHash(), u.rol(), u.activo())));
-        e.setActivo(u.activo());   // el único dato que se modifica tras la creación
+        e.setActivo(u.activo());   // tras la creación solo se modifican el estado y el rol
+        e.setRol(u.rol());
         return dominio(e);
     }
 

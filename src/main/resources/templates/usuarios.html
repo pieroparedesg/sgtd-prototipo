@@ -19,11 +19,19 @@
   <div class="msg error" th:if="${error}" th:text="${error}"></div>
   <h2>Usuarios</h2>
   <div class="tabla"><table>
-    <tr><th>Email</th><th>Nombre completo</th><th>Rol</th><th>Estado</th><th></th></tr>
+    <tr><th>Email</th><th>Nombre completo</th><th>Rol</th><th>Cambiar rol</th><th>Estado</th><th></th></tr>
     <tr th:each="u : ${usuarios}">
       <td th:text="${u.email}"></td>
       <td th:text="${u.nombreCompleto}"></td>
       <td th:text="${u.rol}"></td>
+      <td>
+        <form class="enlinea" th:action="@{/admin/usuarios/{id}/rol(id=${u.id})}" method="post">
+          <select name="rol" th:aria-label="${'Rol de ' + u.email}">
+            <option th:each="r : ${roles}" th:value="${r}" th:text="${r}" th:selected="${r == u.rol}"></option>
+          </select>
+          <button class="sec" type="submit">Cambiar</button>
+        </form>
+      </td>
       <td th:text="${u.activo} ? 'Activo' : 'Inactivo'"></td>
       <td>
         <form th:action="@{/admin/usuarios/{id}/estado(id=${u.id})}" method="post">

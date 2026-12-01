@@ -23,9 +23,7 @@ public class ServicioUsuarios {
         String correo = email.trim().toLowerCase();
         if (!correo.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+"))
             throw new ErrorUsuarioException("El email '" + email.trim() + "' no tiene un formato válido.");
-        RolUsuario r;
-        try { r = RolUsuario.valueOf(rol.trim()); }
-        catch (IllegalArgumentException ex) { throw new ErrorUsuarioException("El rol '" + rol + "' no es válido."); }
+        RolUsuario r = rolValido(rol);
         if (repo.buscarPorEmail(correo).isPresent())
             throw new ErrorUsuarioException("Ya existe un usuario con el email " + correo + ".");
         return repo.guardar(new Usuario(null, correo, nombre.trim(), codificador.apply(clave), r, true));
@@ -36,6 +34,19 @@ public class ServicioUsuarios {
         if (!activo && u.email().equalsIgnoreCase(emailActual))
             throw new ErrorUsuarioException("No puede desactivar su propia cuenta.");
         return repo.guardar(u.conActivo(activo));
+    }
+
+    public Usuario cambiarRol(Long id, String rol, String emailActual) {
+        RolUsuario nuevo = rolValido(rol);
+        Usuario u = repo.buscarPorId(id).orElseThrow(() -> new ErrorUsuarioException("No existe el usuario solicitado."));
+        if (u.email().equalsIgnoreCase(emailActual) && nuevo != RolUsuario.ADMIN)
+            throw new ErrorUsuarioException("No puede quitarse a sí mismo el rol ADMIN.");
+        return repo.guardar(u.conRol(nuevo));
+    }
+
+    private static RolUsuario rolValido(String rol) {
+        try { return RolUsuario.valueOf(rol == null ? "" : rol.trim()); }
+        catch (IllegalArgumentException ex) { throw new ErrorUsuarioException("El rol '" + rol + "' no es válido."); }
     }
 
     private static boolean vacio(String s) { return s == null || s.isBlank(); }

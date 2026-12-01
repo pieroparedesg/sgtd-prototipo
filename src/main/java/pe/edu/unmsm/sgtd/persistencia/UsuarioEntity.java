@@ -22,4 +22,5 @@ public class UsuarioEntity {
     public RolUsuario getRol() { return rol; }
     public boolean isActivo() { return activo; }
     public void setActivo(boolean activo) { this.activo = activo; }
+    public void setRol(RolUsuario rol) { this.rol = rol; }
 }

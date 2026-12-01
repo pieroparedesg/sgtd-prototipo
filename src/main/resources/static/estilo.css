@@ -84,3 +84,5 @@ header nav .sesion button { padding: 4px 12px; font-size: 13px; }
 .formulario label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 14px; }
 .formulario input, .formulario select { font: inherit; padding: 8px; border: 1px solid #b6c0cc; border-radius: 4px; background: #fff; }
 td form { margin: 0; }
+form.enlinea { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+form.enlinea select { font: inherit; padding: 5px; border: 1px solid #b6c0cc; border-radius: 4px; background: #fff; }

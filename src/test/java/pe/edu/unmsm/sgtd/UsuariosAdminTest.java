@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.test.context.support.WithUserDetails;
 import org.springframework.test.context.ActiveProfiles;
@@ -125,5 +126,47 @@ class UsuariosAdminTest {
     @Test @WithUserDetails(ADMIN) @DisplayName("UA09 ADMIN no deriva expedientes (403)")
     void adminNoDeriva() throws Exception {
         mvc.perform(post("/expedientes/EXP-2026-0001/derivar").with(csrf())).andExpect(status().isForbidden());
+    }
+
+    private MockHttpSession iniciarSesion(String email, String clave) throws Exception {
+        return (MockHttpSession) mvc.perform(formLogin().user(email).password(clave))
+                .andExpect(redirectedUrl("/")).andReturn().getRequest().getSession(false);
+    }
+
+    @Test @DisplayName("UA10 El admin cambia el rol de una cuenta y esta pasa a tener los permisos del nuevo rol")
+    void adminCambiaRol() throws Exception {
+        String derivar = "/expedientes/EXP-2026-0001/derivar";
+        MockHttpSession carlos = iniciarSesion(AREA, "Area2026!");
+        mvc.perform(post(derivar).with(csrf()).session(carlos)).andExpect(status().isForbidden());   // AREA no deriva
+
+        MockHttpSession admin = iniciarSesion(ADMIN, "Admin2026!");
+        Long id = usuarios.buscarPorEmail(AREA).orElseThrow().id();
+        mvc.perform(post("/admin/usuarios/" + id + "/rol").with(csrf()).session(admin).param("rol", "MESA_PARTES"))
+                .andExpect(redirectedUrl("/admin/usuarios"))
+                .andExpect(flash().attribute("ok", containsString("MESA_PARTES")));
+        assertEquals(RolUsuario.MESA_PARTES, usuarios.buscarPorEmail(AREA).orElseThrow().rol());
+
+        MockHttpSession nueva = iniciarSesion(AREA, "Area2026!");   // el nuevo rol rige desde el siguiente inicio de sesión
+        mvc.perform(post(derivar).with(csrf()).session(nueva)).andExpect(redirectedUrl("/expedientes/EXP-2026-0001"));
+        mvc.perform(get("/admin/usuarios").session(nueva)).andExpect(status().isForbidden());
+    }
+
+    @Test @DisplayName("UA11 El admin no puede quitarse a sí mismo el rol ADMIN")
+    void adminNoSeQuitaRolAdmin() throws Exception {
+        MockHttpSession admin = iniciarSesion(ADMIN, "Admin2026!");
+        Long id = usuarios.buscarPorEmail(ADMIN).orElseThrow().id();
+        mvc.perform(post("/admin/usuarios/" + id + "/rol").with(csrf()).session(admin).param("rol", "AREA"))
+                .andExpect(flash().attribute("error", containsString("No puede quitarse a sí mismo el rol ADMIN")));
+        assertEquals(RolUsuario.ADMIN, usuarios.buscarPorEmail(ADMIN).orElseThrow().rol());
+    }
+
+    @Test @DisplayName("UA12 Un rol inválido se rechaza y no modifica la cuenta")
+    void rolInvalidoSeRechaza() throws Exception {
+        MockHttpSession admin = iniciarSesion(ADMIN, "Admin2026!");
+        Long id = usuarios.buscarPorEmail(AREA).orElseThrow().id();
+        for (String malo : new String[] {"SUPERUSUARIO", ""})
+            mvc.perform(post("/admin/usuarios/" + id + "/rol").with(csrf()).session(admin).param("rol", malo))
+                    .andExpect(flash().attribute("error", containsString("no es válido")));
+        assertEquals(RolUsuario.AREA, usuarios.buscarPorEmail(AREA).orElseThrow().rol());
     }
 }

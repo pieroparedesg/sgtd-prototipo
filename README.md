@@ -51,9 +51,23 @@ Se crean al arrancar si la tabla está vacía:
 
 - `/admin/usuarios` (solo ADMIN, enlace "Usuarios" en la barra): listar, crear (email, nombre, contraseña, rol) y
   activar/desactivar. No hay borrado ni edición; el administrador no puede desactivarse a sí mismo. Un usuario inactivo no inicia sesión.
+- **Cambio de rol:** en cada fila hay un selector (MESA_PARTES, AREA, ADMIN) y el botón "Cambiar". Se valida el rol y el administrador
+  no puede quitarse a sí mismo el rol ADMIN. El nuevo rol rige desde el siguiente inicio de sesión de esa cuenta.
 - Los demás roles reciben 403 en `/admin/**`.
 - "Realizado por" del historial usa al funcionario autenticado (por correo en `funcionario`; si no existe, el nombre completo de su cuenta).
-- `/api/iot/**` no usa login: solo el token `X-Device-Token`.
+- `/api/iot/**` no usa login ni sesión: solo el token `X-Device-Token`.
+
+### Cierre de sesión por inactividad (RNF03)
+Se configura en `application.properties` (por defecto 15 minutos):
+
+```properties
+sgtd.sesion.inactividad-minutos=15
+server.servlet.session.timeout=${sgtd.sesion.inactividad-minutos}m
+```
+
+Para cambiarlo basta modificar el valor o arrancar con `--sgtd.sesion.inactividad-minutos=5` (Tomcat trabaja en minutos enteros, mínimo 1).
+Al vencer la sesión, cualquier petición redirige a `/login?expirada`, que muestra "Su sesión expiró por inactividad".
+Las pruebas usan 1 minuto (`application-test.properties`).
 
 ### Escenarios de prueba manual
 - Derivar `EXP-2026-0001` (flujo básico, notifica al destinatario).
@@ -67,7 +81,7 @@ Se crean al arrancar si la tabla está vacía:
 ```bash
 mvn test
 ```
-Ejecuta las 80 pruebas (unitarias con repositorios en memoria e integración con H2; no se usa MySQL).
+Ejecuta las 87 pruebas (unitarias con repositorios en memoria e integración con H2; no se usa MySQL).
 JaCoCo genera el reporte en `target/site/jacoco/index.html` (ábralo en el navegador).
 Cobertura de líneas global ~89 %; `ServicioDerivacion` al 100 % de líneas y ramas.
 
@@ -75,7 +89,7 @@ Cobertura de líneas global ~89 %; `ServicioDerivacion` al 100 % de líneas y ra
 
 | Paquete | Capa | Contenido |
 |---|---|---|
-| `web` | Presentación | `ExpedienteController` (HTML/Thymeleaf), `IoTController` (API REST), `ConfiguracionSgtd` (beans), `UsuarioAdminController`, `SeguridadConfig` y `UsuariosDetailsService` (Spring Security), `Formato` |
+| `web` | Presentación | `ExpedienteController` (HTML/Thymeleaf), `IoTController` (API REST), `ConfiguracionSgtd` (beans), `UsuarioAdminController`, `LoginController`, `SeguridadConfig` y `UsuariosDetailsService` (Spring Security), `Formato` |
 | `servicio` | Aplicación | `ServicioDerivacion` (caso de uso), `ServicioNotificaciones`, `ServicioRecepcion`, `ServicioUsuarios`, `TimerScheduler`, `IndicadorPlazos`, resultados y errores |
 | `dominio` | Dominio | `Expediente`, `Area`, `Funcionario`, `Movimiento`, `Notificacion`, `ReglaDerivacion`, `Usuario`, `RolUsuario`, etc. |
 | `estado` | Patrón State | `EstadoExpediente` y sus estados: Registrado, En trámite, Observado, Resuelto |
@@ -89,5 +103,5 @@ En `src/test/java/.../infraestructura` están los dobles de prueba (repositorios
 reloj manual y `EscenarioDemo`), que no forman parte de la aplicación.
 
 ## Alcance
-Solo el caso de uso de derivación y la API IoT. Fuera del alcance: recuperar o cambiar contraseñas, editar usuarios, cierre por inactividad, y registrar, observar o
+Solo el caso de uso de derivación y la API IoT. Fuera del alcance: recuperar o cambiar contraseñas, editar otros datos de los usuarios, borrar usuarios, y registrar, observar o
 resolver expedientes desde la interfaz.
