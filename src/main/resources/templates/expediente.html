@@ -107,6 +107,13 @@
               <svg th:replace="~{fragments/iconos :: derivar(18)}"></svg>Derivar expediente</button>
             <p class="nota" th:if="${!e.permiteDerivacion()}" style="margin-top:8px" th:text="${'Un expediente en estado ' + e.estado.nombre + ' no puede derivarse.'}"></p>
             <p class="nota" th:if="${e.permiteDerivacion() and !esDeMiArea}" style="margin-top:8px" th:text="${'El expediente está en ' + e.areaActual.nombre + '; solo un funcionario de esa área puede derivarlo.'}"></p>
+            <div class="trayecto detenido compacto" th:if="${e.permiteDerivacion() and !esDeMiArea and miArea != null}">
+              <div class="tray-placa"><small>Su área</small><span class="tray-ico" th:attr="data-icono-area=${miArea}"></span><b th:text="${miArea}">Mesa de Partes</b></div>
+              <div class="tray-via" aria-hidden="true"><svg viewBox="0 0 100 20" preserveAspectRatio="none"><path class="tray-linea" d="M2 10 H98" pathLength="1"/></svg><span class="tray-x">×</span></div>
+              <span class="solo-lector">derivación detenida</span>
+              <div class="tray-placa"><small>Tiene el expediente</small><span class="tray-ico" th:attr="data-icono-area=${e.areaActual.nombre}"></span><b th:text="${e.areaActual.nombre}">Área</b></div>
+              <p class="tray-cod ancho">Derivación detenida (FE04): solo el área que tiene el expediente puede derivarlo.</p>
+            </div>
           </div>
           <p class="nota" sec:authorize="!hasAnyRole('MESA_PARTES','AREA')"><b>Su rol no puede derivar expedientes.</b></p>
           <div sec:authorize="hasRole('MESA_PARTES')" style="border-top:1px solid #D5DCE6; padding-top:12px">
@@ -163,11 +170,17 @@
   <h2 id="dialogo-derivar-t" th:text="${'¿Derivar ' + e.numero + '?'}">¿Derivar EXP?</h2>
   <p>El sistema asignará el área de destino según el trámite y avisará al responsable. El movimiento quedará registrado a su nombre.</p>
   <!-- Vista previa de la ruta: lectura de la estrategia del trámite (no deriva) -->
-  <div class="ruta-previa" th:if="${destinoPrevisto != null}">
-    <div class="ruta-caja"><small>Desde</small><b th:text="${e.areaActual.nombre}">Mesa de Partes</b></div>
-    <span class="ruta-flecha" aria-hidden="true"><svg th:replace="~{fragments/iconos :: ruta(22)}"></svg></span>
-    <span class="solo-lector">hacia</span>
-    <div class="ruta-caja destino"><small>Hacia</small><b th:text="${destinoPrevisto}">Servicios Públicos</b></div>
+  <!-- Trayecto previsto (lectura de la estrategia): Desde → Hacia, o derivación detenida si no hay regla (FE02) -->
+  <div class="trayecto" th:classappend="${destinoPrevisto == null} ? 'detenido'">
+    <div class="tray-placa"><small>Desde</small><span class="tray-ico" th:attr="data-icono-area=${e.areaActual.nombre}"></span><b th:text="${e.areaActual.nombre}">Mesa de Partes</b></div>
+    <div class="tray-via" aria-hidden="true">
+      <svg viewBox="0 0 100 20" preserveAspectRatio="none"><path class="tray-linea" d="M2 10 H98" pathLength="1"/></svg>
+      <span class="tray-doc" th:if="${destinoPrevisto != null}"></span>
+      <span class="tray-x" th:if="${destinoPrevisto == null}">×</span>
+    </div>
+    <span class="solo-lector" th:text="${destinoPrevisto != null} ? 'hacia' : 'derivación detenida'">hacia</span>
+    <div class="tray-placa destino" th:if="${destinoPrevisto != null}"><small>Hacia</small><span class="tray-ico" th:attr="data-icono-area=${destinoPrevisto}"></span><b th:text="${destinoPrevisto}">Servicios Públicos</b></div>
+    <div class="tray-placa vacia" th:if="${destinoPrevisto == null}"><small>Hacia</small><b>Sin destino definido</b><span class="tray-cod">No hay regla aplicable (FE02)</span></div>
   </div>
   <p class="ruta-nota" th:if="${destinoPrevisto != null}" th:text="${'Estado después de derivar: En trámite. Se notificará al responsable de ' + destinoPrevisto + '.'}">Estado después de derivar: En trámite.</p>
   <div class="aviso aviso-plazo ruta-sin-regla" th:if="${destinoPrevisto == null}">

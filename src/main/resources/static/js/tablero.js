@@ -62,9 +62,61 @@
     };
   });
   function abierto(e) { return e.estado !== 'Resuelto'; }
+
+  // Vista rápida al pasar el mouse o enfocar: número, estado, asunto, área, responsable y plazo
+  var pop = el('div', 'pop-exp');
+  pop.hidden = true;
+  pop.setAttribute('role', 'tooltip');
+  pop.id = 'pop-exp';
+  document.body.appendChild(pop);
+  function mostrarPop(ancla, e) {
+    pop.textContent = '';
+    var cab = el('div', 'pop-cab');
+    cab.appendChild(el('b', 'num', e.numero));
+    var b = el('span', 'badge', e.estado); b.setAttribute('data-estado', e.estado);
+    cab.appendChild(b);
+    pop.appendChild(cab);
+    pop.appendChild(el('p', 'pop-asunto', e.asunto));
+    pop.appendChild(el('p', 'pop-linea', (CORTO[e.tramite] || e.tramite) + ' · ' + e.area));
+    if (RESP[e.area]) { pop.appendChild(el('p', 'pop-linea', 'Responsable: ' + RESP[e.area])); }
+    var plazoTxt = !abierto(e) ? 'Atención concluida' : (e.dias < 0 ? 'Vencido el ' + dm(e.vence) : 'Vence el ' + dm(e.vence) + ' · ' + (e.dias === 0 ? 'hoy' : (e.dias === 1 ? 'queda 1 día' : 'quedan ' + e.dias + ' días')));
+    pop.appendChild(el('p', 'pop-plazo' + (abierto(e) && e.dias <= 3 ? ' urg' : ''), plazoTxt));
+    pop.appendChild(el('p', 'pop-ayuda', 'Clic para ver el detalle'));
+    pop.hidden = false;
+    var r = ancla.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+    var x = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), window.innerWidth - w - 8);
+    var y = r.bottom + 8 + h > window.innerHeight ? r.top - h - 8 : r.bottom + 8;
+    pop.style.left = x + 'px';
+    pop.style.top = Math.max(8, y) + 'px';
+    ancla.setAttribute('aria-describedby', 'pop-exp');
+  }
+  function ocultarPop() { pop.hidden = true; }
+  function conPop(nodo, e) {
+    nodo.removeAttribute('title');
+    nodo.addEventListener('mouseenter', function () { mostrarPop(nodo, e); });
+    nodo.addEventListener('focus', function () { mostrarPop(nodo, e); });
+    nodo.addEventListener('mouseleave', ocultarPop);
+    nodo.addEventListener('blur', ocultarPop);
+  }
+  window.addEventListener('scroll', ocultarPop, { passive: true });
   function visibles() { return exps.filter(function (e) { return !e.fila.hidden; }); }
 
   // ---------- Rutas de derivación ----------
+  var RESP = {};   // área -> nombre del responsable (lectura de las reglas)
+  Array.prototype.forEach.call(document.querySelectorAll('#datos-rutas li'), function (li) {
+    if (li.getAttribute('data-origen-resp')) { RESP[li.getAttribute('data-origen')] = li.getAttribute('data-origen-resp'); }
+    if (li.getAttribute('data-destino-resp')) { RESP[li.getAttribute('data-destino')] = li.getAttribute('data-destino-resp'); }
+  });
+  function iniciales(n) { return n.split(' ').filter(Boolean).slice(0, 2).map(function (p) { return p.charAt(0); }).join('').toUpperCase(); }
+  function filaResp(area, cls) {
+    var nombre = RESP[area];
+    var f = el('div', cls || 'resp');
+    if (!nombre) { return f; }
+    f.appendChild(el('span', 'resp-ini', iniciales(nombre)));
+    f.appendChild(el('span', 'resp-nom', nombre));
+    f.title = 'Responsable: ' + nombre;
+    return f;
+  }
   var rutas = Array.prototype.slice.call(document.querySelectorAll('#datos-rutas li')).map(function (li) {
     return {
       tipo: li.getAttribute('data-tipo'),
@@ -144,7 +196,7 @@
       a.appendChild(el('b', 'num', e.corto));
       a.appendChild(el('span', null, e.estado === 'Observado' ? 'observado' : (e.dias === 0 ? 'hoy' : (e.dias === 1 ? '1 día' : e.dias + ' días'))));
       a.setAttribute('aria-label', e.numero + ', ' + e.asunto + '. Vence el ' + dm(e.vence) + '.');
-      a.title = e.numero + ' · ' + e.asunto + ' · ' + e.area;
+      conPop(a, e);
       pista.appendChild(a);
     });
     var marca = el('div', 'vp-hoy');
@@ -280,6 +332,7 @@
       tit.appendChild(nombre);
       tit.appendChild(el('span', 'col-n num', String(todos.length)));
       cab.appendChild(tit);
+      cab.appendChild(filaResp(area, 'resp col-resp'));
       // Carga del área: por vencer / en curso / resueltos
       var urg = todos.filter(function (e) { return e.semaforo === 'por-vencer' || e.semaforo === 'vencido'; }).length;
       var ab = todos.filter(abierto).length;
@@ -355,6 +408,7 @@
         var tt = el('div');
         tt.appendChild(el('h3', null, area));
         tt.appendChild(el('small', null, c === 0 ? 'Punto de entrada' : textoRuta(area)));
+        tt.appendChild(filaResp(area, 'resp fl-resp'));
         t.appendChild(tt);
         cab.appendChild(t);
         var n = el('div', 'fl-n');
@@ -366,8 +420,12 @@
         aqui.sort(function (x, y) { return x.dias - y.dias; }).forEach(function (e) {
           var f = el('a', 'ficha ' + e.semaforo, e.corto);
           f.href = e.href;
-          f.title = e.numero + ' · ' + e.asunto + ' · ' + (abierto(e) ? 'vence el ' + dm(e.vence) : 'resuelto');
           f.setAttribute('aria-label', e.numero + ', ' + e.estado + (abierto(e) ? ', vence el ' + dm(e.vence) : ''));
+          conPop(f, e);
+          f.addEventListener('mouseenter', function () { cont._recorrido(e); });
+          f.addEventListener('focus', function () { cont._recorrido(e); });
+          f.addEventListener('mouseleave', function () { cont._recorrido(null); });
+          f.addEventListener('blur', function () { cont._recorrido(null); });
           fichas.appendChild(f);
         });
         if (!aqui.length) { fichas.appendChild(el('span', 'fl-vacio', 'Sin expedientes')); }
@@ -418,11 +476,13 @@
         var color = COLOR_RUTA[CLASE_TIPO[r.tipo]] || '#64748B';
         capa.appendChild(svg('path', {
           d: dpath, fill: 'none', stroke: color, 'stroke-width': 3,
-          'stroke-dasharray': r.condicionada ? '7 5' : 'none'
+          'stroke-dasharray': r.condicionada ? '7 5' : 'none',
+          'class': 'fl-tramo', 'data-tipo': r.tipo, 'data-origen': r.origen, 'data-destino': r.destino
         }));
         capa.appendChild(svg('rect', { x: x1 - 3, y: y1 - 3, width: 6, height: 6, fill: color }));
         capa.appendChild(svg('rect', { x: x2 - 4, y: y2 - 4, width: 8, height: 8, fill: '#fff', stroke: color, 'stroke-width': 2 }));
         var etq = el('span', 'fl-etq', r.condicionada ? 'Opinión legal' : CORTO[r.tipo]);
+        etq.setAttribute('data-tipo', r.tipo); etq.setAttribute('data-origen', r.origen); etq.setAttribute('data-destino', r.destino);
         etq.style.left = ((x1 + x2) / 2) + 'px';
         etq.style.top = ((y1 + y2) / 2) + 'px';
         etq.style.borderColor = color;
@@ -432,6 +492,27 @@
     }
     trazar();
     cont._trazar = trazar;
+
+    // Recorrido de un expediente: tramos de su trámite desde la entrada hasta el área donde está hoy
+    function resaltarRecorrido(e) {
+      cont.classList.toggle('con-recorrido', !!e);
+      var tramos = {};
+      if (e) {
+        var propios = rutas.filter(function (r) { return r.tipo === e.tramite; }).sort(function (a, b) { return a.orden - b.orden; });
+        for (var k = 0; k < propios.length; k++) {
+          if (propios[k].origen === e.area) { break; }
+          tramos[propios[k].origen + '>' + propios[k].destino] = true;
+          if (propios[k].destino === e.area) { break; }
+        }
+      }
+      cont.querySelectorAll('.fl-tramo, .fl-etq').forEach(function (n) {
+        n.classList.toggle('en-recorrido', !!tramos[n.getAttribute('data-origen') + '>' + n.getAttribute('data-destino')]);
+      });
+      Object.keys(nodos).forEach(function (a) {
+        nodos[a].classList.toggle('en-recorrido', !!e && (a === e.area || Object.keys(tramos).some(function (t) { return t.split('>').indexOf(a) >= 0; })));
+      });
+    }
+    cont._recorrido = resaltarRecorrido;
   }
   function textoRuta(area) {
     var entran = rutas.filter(function (r) { return r.destino === area; });
@@ -503,7 +584,7 @@
       vencen.forEach(function (e) {
         var c = el('a', 'vchip' + (e.dias <= 3 ? ' urg' : ''), e.corto);
         c.href = e.href;
-        c.title = e.numero + ' · ' + e.asunto + ' · vence este día';
+        conPop(c, e);
         chips.appendChild(c);
       });
       celda.appendChild(chips);
@@ -511,7 +592,57 @@
         (vencen.length ? ' Vence: ' + vencen.map(function (e) { return e.numero; }).join(', ') + '.' : ''));
       grid.appendChild(celda);
     }
-    cont.appendChild(grid);
+    var cuerpoCal = el('div', 'cal-cuerpo');
+    cuerpoCal.appendChild(grid);
+    cuerpoCal.appendChild(agenda(base, vis));
+    cont.appendChild(cuerpoCal);
+  }
+
+  // Agenda del mes mostrado: vencimientos agrupados por día y días hábiles que quedan
+  function habil(f) { return f.getDay() !== 0 && f.getDay() !== 6 && !FERIADOS[f.getDate() + '/' + (f.getMonth() + 1)]; }
+  function agenda(base, vis) {
+    var a = el('aside', 'cal-agenda');
+    a.appendChild(el('h4', null, 'Vencimientos de ' + MESES[base.getMonth()]));
+    var delMes = vis.filter(function (e) { return e.vence.getFullYear() === base.getFullYear() && e.vence.getMonth() === base.getMonth(); })
+      .sort(function (x, y) { return x.vence - y.vence; });
+    var lista = el('ol', 'ag-lista');
+    var grupos = {};
+    delMes.forEach(function (e) { (grupos[e.vence.getDate()] = grupos[e.vence.getDate()] || []).push(e); });
+    Object.keys(grupos).map(Number).sort(function (x, y) { return x - y; }).forEach(function (d) {
+      var f = new Date(base.getFullYear(), base.getMonth(), d);
+      var li = el('li', 'ag-dia' + (grupos[d].some(function (e) { return e.dias <= 3; }) ? ' urg' : ''));
+      var fe = el('div', 'ag-fecha');
+      fe.appendChild(el('b', 'num', String(d)));
+      fe.appendChild(el('span', null, DIAS_SEM[f.getDay()]));
+      li.appendChild(fe);
+      var items = el('div', 'ag-items');
+      grupos[d].forEach(function (e) {
+        var it = el('a', 'ag-it');
+        it.href = e.href;
+        it.appendChild(el('b', 'num', e.numero));
+        it.appendChild(el('span', null, e.asunto));
+        it.appendChild(el('small', null, e.area + ' · ' + (e.dias < 0 ? 'vencido' : (e.dias === 0 ? 'vence hoy' : (e.dias === 1 ? 'queda 1 día' : 'quedan ' + e.dias + ' días')))));
+        conPop(it, e);
+        items.appendChild(it);
+      });
+      li.appendChild(items);
+      lista.appendChild(li);
+    });
+    if (!delMes.length) { lista.appendChild(el('li', 'ag-vacio', 'Ningún expediente visible vence este mes.')); }
+    a.appendChild(lista);
+    // Días hábiles que quedan en el mes (desde hoy, o el mes entero si es futuro)
+    var fin = new Date(base.getFullYear(), base.getMonth() + 1, 0);
+    var desde = base > hoy ? base : hoy;
+    var n = 0;
+    for (var f = new Date(desde); f <= fin; f.setDate(f.getDate() + 1)) { if (habil(f)) { n++; } }
+    var h = el('p', 'ag-habiles');
+    if (fin < hoy) { h.textContent = 'Mes cerrado.'; }
+    else {
+      h.appendChild(el('b', 'num', String(n)));
+      h.appendChild(document.createTextNode((n === 1 ? ' día hábil' : ' días hábiles') + ' quedan en ' + MESES[base.getMonth()] + (base > hoy ? '' : ' desde hoy') + '. No cuentan fines de semana ni feriados.'));
+    }
+    a.appendChild(h);
+    return a;
   }
 
   // ======================================================================
@@ -587,6 +718,31 @@
 
   pintarSemaforo();
   pintarSaludo();
+
+  // Pista de las vistas: una vez por sesión del navegador; se cierra sola, con la ✕ o al elegir una vista
+  (function () {
+    var CLAVE_PISTA = 'sgtd.pista-vistas';
+    try { if (sessionStorage.getItem(CLAVE_PISTA)) { return; } } catch (e) { return; }
+    var grupo = document.querySelector('.vistas');
+    if (!grupo) { return; }
+    var pista = el('div', 'pista-vistas');
+    pista.setAttribute('role', 'status');
+    pista.appendChild(el('span', null, 'Prueba las otras vistas: por áreas, flujo entre áreas o calendario.'));
+    var x = el('button', 'pista-cerrar', '×');
+    x.type = 'button';
+    x.setAttribute('aria-label', 'Cerrar la pista');
+    pista.appendChild(x);
+    grupo.appendChild(pista);
+    function cerrarPista() {
+      if (!pista.parentNode) { return; }
+      pista.classList.add('saliendo');
+      window.setTimeout(function () { if (pista.parentNode) { pista.remove(); } }, 250);
+      try { sessionStorage.setItem(CLAVE_PISTA, '1'); } catch (e) { /* sin almacenamiento */ }
+    }
+    x.addEventListener('click', cerrarPista);
+    botones.forEach(function (b) { b.addEventListener('click', cerrarPista); });
+    window.setTimeout(cerrarPista, 9000);
+  })();
   var guardada = 'lista';
   try { guardada = sessionStorage.getItem(CLAVE) || 'lista'; } catch (e) { /* sin almacenamiento */ }
   mostrar(guardada);

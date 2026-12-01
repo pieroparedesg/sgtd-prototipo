@@ -14,6 +14,11 @@
     dialogo.showModal();
     if (cancelar) { cancelar.focus(); }       // foco en la opción segura
   });
+  // Desde el panel lateral de la bandeja: /expedientes/N#derivar abre directamente la confirmación
+  if (location.hash === '#derivar' && !abrir.disabled) {
+    history.replaceState(null, '', location.pathname);
+    window.setTimeout(function () { abrir.click(); }, 300);
+  }
   cancelar.addEventListener('click', function () { if (!enviando) { dialogo.close(); } });
   // Clic en el fondo oscurecido (fuera de la caja) también cancela.
   dialogo.addEventListener('click', function (ev) {

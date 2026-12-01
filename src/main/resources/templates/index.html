@@ -77,8 +77,32 @@
       </div>
     </section>
 
+    <!-- Avisos recientes (lectura): alertas de plazo y estado de las notificaciones -->
+    <section class="tarjeta avisos-bandeja" aria-labelledby="avisos-t" th:unless="${expedientes.isEmpty()}">
+      <div class="avisos-cab">
+        <h2 class="h2" id="avisos-t">Avisos recientes</h2>
+        <a class="act" th:href="@{/notificaciones}">Ver todos<svg th:replace="~{fragments/iconos :: flecha(16)}"></svg></a>
+      </div>
+      <ul class="avisos-lista" th:unless="${avisos.isEmpty()}">
+        <li th:each="a : ${avisos}" class="aviso-it" th:classappend="${a.tipo()}">
+          <span class="aviso-ico" aria-hidden="true">
+            <th:block th:if="${a.tipo() == 'plazo'}"><svg th:replace="~{fragments/iconos :: reloj(18)}"></svg></th:block>
+            <th:block th:unless="${a.tipo() == 'plazo'}"><svg th:replace="~{fragments/iconos :: campana(18)}"></svg></th:block>
+          </span>
+          <div class="aviso-txt">
+            <b th:text="${a.titulo()}">Título</b>
+            <p th:text="${a.texto()}">Texto</p>
+            <small><time class="num" th:attr="datetime=${a.fechaHora()},data-relativo=${a.fechaHora()}" th:text="${@formato.fechaHora(a.fechaHora())}">01/12/2026 08:00</time>
+              · <a th:href="@{/expedientes/{n}(n=${a.numero()})}" th:text="${'Ver ' + a.numero()}">Ver expediente</a></small>
+          </div>
+        </li>
+      </ul>
+      <p class="avisos-vacio" th:if="${avisos.isEmpty()}">Sin avisos por ahora. Aparecen cuando se deriva un expediente o cuando la revisión de plazos encuentra uno por vencer.</p>
+    </section>
+
     <div class="tarjeta tarjeta-tabla">
-      <div class="vistas" role="group" aria-label="Forma de ver la bandeja">
+      <div class="vistas" role="group" aria-labelledby="vistas-tit">
+        <span class="vistas-tit" id="vistas-tit">Ver la bandeja como:</span>
         <button type="button" class="vista-btn" data-vista="lista" aria-pressed="true"><svg th:replace="~{fragments/iconos :: carpeta(18)}"></svg>Lista</button>
         <button type="button" class="vista-btn" data-vista="tablero" aria-pressed="false"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4h4v16H4zM10 4h4v11h-4zM16 4h4v7h-4z"/></svg>Por áreas</button>
         <button type="button" class="vista-btn" data-vista="flujo" aria-pressed="false"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h5l4-6h4M8 12h8M8 12l4 6h4"/><path d="M16 4h5v4h-5zM16 10h5v4h-5zM16 16h5v4h-5z"/></svg>Flujo entre áreas</button>
@@ -107,6 +131,12 @@
         </select>
         <button type="button" class="btn btn-sec" id="filtro-limpiar" hidden><svg th:replace="~{fragments/iconos :: cerrar(16)}"></svg>Limpiar</button>
         <span class="conteo num" id="conteo" role="status" th:text="${'Mostrando ' + total + ' de ' + total}">Mostrando 0 de 0</span>
+      </div>
+      <div class="chips-tipo" role="group" aria-label="Filtrar por tipo de trámite">
+        <span class="chips-tit">Tipo de trámite:</span>
+        <button type="button" class="chip-tipo lic" data-tipo="Licencia de funcionamiento" aria-pressed="false"><i></i>Licencia</button>
+        <button type="button" class="chip-tipo rec" data-tipo="Reclamo por servicios públicos" aria-pressed="false"><i></i>Reclamo</button>
+        <button type="button" class="chip-tipo acc" data-tipo="Solicitud de acceso a la información pública" aria-pressed="false"><i></i>Acceso a la información</button>
       </div>
       <div class="tabla-wrap" id="vista-lista">
         <table class="tabla ancha" id="tabla-expedientes">
@@ -167,7 +197,7 @@
       </div>
       <div class="sin-datos" th:if="${expedientes.isEmpty()}">Todavía no hay expedientes registrados.</div>
       <ul id="datos-rutas" hidden>
-        <li th:each="r : ${rutas}" th:attr="data-tipo=${r.tipoTramite},data-origen=${r.areaOrigen.nombre},data-destino=${r.areaDestino.nombre},data-orden=${r.orden},data-condicionada=${r.condicionada}"></li>
+        <li th:each="r : ${rutas}" th:attr="data-tipo=${r.tipoTramite},data-origen=${r.areaOrigen.nombre},data-destino=${r.areaDestino.nombre},data-orden=${r.orden},data-condicionada=${r.condicionada},data-origen-resp=${r.areaOrigen.responsable?.nombres},data-destino-resp=${r.areaDestino.responsable?.nombres}"></li>
       </ul>
       <p class="pie-tabla">Consejo: pulse <kbd>/</kbd> para buscar, haga clic en un encabezado para ordenar o en una fila para abrir el expediente.</p>
     </div>
@@ -175,5 +205,7 @@
 </div>
 <script th:src="@{/js/expedientes.js}" defer></script>
 <script th:src="@{/js/tablero.js}" defer></script>
+<script th:src="@{/js/ruta.js}" defer></script>
+<script th:src="@{/js/panel.js}" defer></script>
 </body>
 </html>

@@ -2,8 +2,8 @@
    una derivación, la animación del documento que viaja del área de origen a la nueva. Solo lectura: no cambia datos. */
 (function () {
   'use strict';
-  var lista = document.getElementById('ruta-exp');
-  if (!lista) { return; }
+  // pintarRuta(lista, animar): también la usa el panel lateral de la bandeja (panel.js), sin animación
+  function pintarRuta(lista, animar) {
   var pasos = Array.prototype.slice.call(lista.querySelectorAll('li[data-area]'));
   var actual = lista.getAttribute('data-actual');
   var estado = lista.getAttribute('data-estado');
@@ -45,7 +45,7 @@
   });
 
   // ---------- Animación de la derivación ----------
-  if (!desde || iActual < 0) { return; }
+  if (!animar || !desde || iActual < 0) { return; }
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
   var iDesde = -1;
   pasos.forEach(function (li, i) { if (i < iActual && li.getAttribute('data-area') === desde) { iDesde = i; } });
@@ -81,4 +81,10 @@
     doc.addEventListener('animationend', terminar);
     doc.classList.add('volando');
   }, 450);
+  }
+
+  window.SGTD = window.SGTD || {};
+  window.SGTD.pintarRuta = pintarRuta;
+  var lista = document.getElementById('ruta-exp');
+  if (lista) { pintarRuta(lista, true); }
 })();
