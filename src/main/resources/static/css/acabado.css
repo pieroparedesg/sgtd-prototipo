@@ -211,6 +211,123 @@ nav.tabs::after {
 
 /* Portada: bloque de texto, rasgos y ciudad un poco más separados del borde izquierdo */
 @media (min-width: 961px) {
-  .login-hero .texto { padding-left: clamp(80px, 7.5vw, 140px); }
-  .login-hero img.ciudad { left: calc(clamp(80px, 7.5vw, 140px) - 24px); }
+  .login-hero .texto { padding-left: clamp(110px, 10vw, 190px); }
+  .login-hero img.ciudad { left: calc(clamp(110px, 10vw, 190px) - 24px); }
 }
+
+
+/* ---------- Pantalla de carga: ciudad dibujada trazo a trazo (sin barrita) ---------- */
+.nav-barra { display: none !important; }
+.nav-carga { background: rgba(244, 246, 249, .92); gap: 14px; }
+.nav-carga img { height: 60px; }
+.nav-carga-pista { display: none; }
+.nav-carga-ciudad { width: 260px; height: 80px; }
+.nav-carga-ciudad .tz { stroke: var(--azul); stroke-width: 1.6; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.nav-carga-ciudad .tz.n { stroke: var(--naranja); stroke-width: 1.8; }
+.nav-carga.visible .nav-carga-ciudad .tz { animation: dibujar-trazo 1.1s ease-out forwards; }
+@keyframes dibujar-trazo { to { stroke-dashoffset: 0; } }
+
+/* ---------- Saludo de la bandeja ---------- */
+.saludo { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 4px 0 0; font-size: 15px; color: var(--texto); }
+.saludo[hidden] { display: none; }
+.saludo .ico-area { width: 28px; height: 28px; }
+.saludo b { color: var(--azul-osc); }
+.saludo-ver { padding: 3px 8px; font-size: 13px; border-color: #9FB6D6; background: #fff; }
+
+/* ---------- Ruta del trámite (detalle) ---------- */
+.ruta-tarjeta { position: relative; padding: 16px 18px 18px; }
+.ruta-cab { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 14px; }
+.ruta-cab .h2 { margin: 0; }
+.ruta-exp { list-style: none; margin: 0; padding: 0; display: flex; align-items: flex-start; }
+.ruta-exp li { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; min-width: 0; }
+.ruta-exp li + li::before { content: ''; position: absolute; top: 30px; right: calc(50% + 36px); left: calc(-50% + 36px); border-top: 2px dashed #B9C8DC; }
+.ruta-exp li.hecho + li::before, .ruta-exp li.hecho + li.actual::before { border-top: 3px solid var(--azul); }
+.ruta-exp li.no-aplica::before { border-top-style: dotted !important; border-color: #D5DCE6 !important; }
+.ruta-ico { width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; background: #fff; border: 1.5px solid #B9C8DC; border-radius: 2px; transition: border-color .3s, box-shadow .3s; }
+.ruta-ico .ico-area { width: 40px; height: 40px; }
+.ruta-txt { display: flex; flex-direction: column; gap: 2px; line-height: 1.25; }
+.ruta-txt b { font-size: 14px; color: var(--texto); }
+.ruta-txt small { font-size: 12px; color: var(--texto-2); }
+.ruta-exp li.hecho .ruta-ico { border-color: var(--azul); background: #EEF4FC; }
+.ruta-exp li.actual .ruta-ico { border: 2px solid var(--naranja); box-shadow: 0 0 0 4px #FDE7D3; }
+.ruta-exp li.actual .ruta-txt small { color: #B45309; font-weight: 800; }
+.ruta-exp li.actual.final .ruta-ico { border-color: #1E9E57; box-shadow: 0 0 0 4px #DDF3E4; }
+.ruta-exp li.actual.final .ruta-txt small { color: #0F5132; }
+.ruta-exp li.pendiente .ruta-ico { border-style: dashed; }
+.ruta-exp li.pendiente .ico-area { opacity: .55; }
+.ruta-exp li.no-aplica { opacity: .5; }
+.ruta-exp li.no-aplica .ruta-ico { border-style: dotted; }
+.ruta-exp li.esperando .ruta-ico { border-color: #B9C8DC; box-shadow: none; }
+.ruta-exp li.llega .ruta-ico { animation: ruta-llega .7s ease-out; }
+@keyframes ruta-llega { 0% { transform: scale(1); } 40% { transform: scale(1.12); } 100% { transform: scale(1); } }
+.ruta-doc { position: absolute; left: 0; top: 0; width: 28px; height: 32px; pointer-events: none; z-index: 3; }
+.ruta-doc svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 2px 3px rgba(11, 79, 159, .25)); }
+@media (max-width: 640px) {
+  .ruta-exp { flex-direction: column; align-items: stretch; gap: 10px; }
+  .ruta-exp li { flex-direction: row; text-align: left; }
+  .ruta-exp li + li::before { display: none; }
+}
+
+/* ---------- Calendario de plazos ---------- */
+.calendario { padding: 16px; background: #F7F9FC; }
+.cal-cab { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 20px; margin-bottom: 12px; }
+.cal-nav { display: flex; align-items: center; gap: 8px; }
+.cal-titulo { margin: 0 6px; font-size: 18px; font-weight: 800; color: var(--azul-osc); min-width: 170px; text-align: center; }
+.cal-btn { width: 34px; height: 34px; border: 1px solid #9FB6D6; background: #fff; color: var(--azul); font-size: 20px; line-height: 1; cursor: pointer; border-radius: 2px; }
+.cal-btn:hover { background: #EAF1FB; }
+.cal-hoy { border: 0; background: none; color: var(--azul); font-family: inherit; font-weight: 700; font-size: 13.5px; cursor: pointer; text-decoration: underline; }
+.cal-ley { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; font-size: 12.5px; color: var(--texto-2); }
+.cal-escala { display: inline-flex; }
+.cal-escala i { width: 16px; height: 12px; display: block; }
+.cal-ley-v { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; }
+.vchip-m { width: 14px; height: 10px; background: var(--naranja); display: inline-block; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal-dsem { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--texto-2); padding: 0 6px 4px; }
+.cal-dia { --fondo: #EEF3FA; --tinta: var(--texto); min-height: 92px; padding: 6px 7px; background: var(--fondo); color: var(--tinta); border: 1px solid rgba(11, 79, 159, .12); display: flex; flex-direction: column; gap: 4px; }
+.cal-dia.fuera { background: transparent; border-color: transparent; }
+.cal-dia.inh { background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.35) 0 2px, transparent 2px 7px); }
+.cal-dia.pasado { opacity: .55; }
+.cal-dia.hoy { outline: 2px solid var(--naranja); outline-offset: -2px; }
+.cal-sup { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.cal-sup b { font-size: 15px; }
+.cal-etq { font-size: 10.5px; font-weight: 800; padding: 0 5px; background: rgba(255,255,255,.75); color: var(--texto-2); }
+.cal-etq.hoy { background: var(--naranja); color: #1B1200; }
+.cal-carga { font-size: 11.5px; font-weight: 700; opacity: .85; }
+.cal-chips { display: flex; flex-wrap: wrap; gap: 3px; margin-top: auto; }
+.vchip { font-size: 11.5px; font-weight: 800; padding: 1px 5px; background: #fff; color: var(--azul-osc); border: 1px solid #9FB6D6; text-decoration: none; }
+.vchip.urg { background: var(--naranja); border-color: var(--naranja); color: #1B1200; }
+.vchip:hover { outline: 2px solid var(--azul-osc); }
+@media (max-width: 720px) { .cal-dia { min-height: 64px; } .cal-carga { display: none; } }
+
+/* ---------- Usuarios: área con ícono ---------- */
+.area-celda { white-space: nowrap; }
+.area-celda > span { vertical-align: middle; }
+.area-ico { display: inline-flex; margin-right: 8px; }
+.area-ico .ico-area { width: 28px; height: 28px; }
+.area-celda .sin-area { color: var(--texto-2); }
+.saludo { max-width: 560px; align-items: flex-start; flex-wrap: nowrap; }
+.saludo > span { flex: 1; line-height: 1.45; }
+.saludo .saludo-ver { flex: none; margin-top: 1px; }
+.franja .izq { max-width: 640px; }
+.ruta-doc { opacity: 0; }
+.ruta-doc.volando { animation: ruta-vuelo 1.5s cubic-bezier(.45, .05, .35, 1) forwards; }
+@keyframes ruta-vuelo {
+  0%   { opacity: 0; transform: translate(var(--ax), var(--ay)) scale(.6); }
+  12%  { opacity: 1; transform: translate(var(--ax), calc(var(--ay) - 10px)) scale(1); }
+  55%  { opacity: 1; transform: translate(var(--mx), var(--my)) scale(1.05); }
+  90%  { opacity: 1; transform: translate(var(--bx), calc(var(--by) - 6px)) scale(.9); }
+  100% { opacity: 0; transform: translate(var(--bx), var(--by)) scale(.5); }
+}
+
+
+/* ---------- Portada: trazo más fino en los rasgos, papeles en vuelo y menos hueco en el centro ---------- */
+.rasgo .t { stroke-width: 1.25; }
+.rasgo .n { stroke-width: 1.4; }
+.login-hero .vuelos { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.login-hero .texto { z-index: 1; }
+@media (min-width: 961px) {
+  .login { grid-template-columns: minmax(0, 1.14fr) minmax(440px, 1fr); }
+  .login-panel { justify-content: flex-start; padding: 48px 32px 48px clamp(16px, 3vw, 60px); }
+  .login-hero .texto { max-width: 760px; }
+}
+@media (max-width: 960px) { .login-hero .vuelos { display: none; } }

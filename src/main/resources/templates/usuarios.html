@@ -52,10 +52,14 @@
       <div class="tabla-wrap">
         <table class="tabla ancha" id="tabla-usuarios">
           <caption class="solo-lector">Usuarios del sistema</caption>
-          <thead><tr><th scope="col">Usuario</th><th scope="col">Rol</th><th scope="col">Estado</th><th scope="col">Acceso</th></tr></thead>
+          <thead><tr><th scope="col">Usuario</th><th scope="col">Área</th><th scope="col">Rol</th><th scope="col">Estado</th><th scope="col">Acceso</th></tr></thead>
           <tbody>
             <tr th:each="u : ${usuarios}">
               <td class="usuario-celda"><b th:text="${u.nombreCompleto}">Nombre</b><span th:text="${u.email}">correo</span></td>
+              <td class="area-celda" th:with="ar=${areasUsuario.get(u.email)}">
+                <span class="area-ico" th:attr="data-icono-area=${ar != null ? ar : 'Administración del sistema'}"></span>
+                <span th:text="${ar != null ? ar : 'Administración del sistema'}" th:classappend="${ar == null} ? 'sin-area'">Área</span>
+              </td>
               <td style="padding: 10px 16px">
                 <form class="en-tabla" th:action="@{/admin/usuarios/{id}/rol(id=${u.id})}" method="post">
                   <div class="rol-grupo">
@@ -82,7 +86,11 @@
           </tbody>
         </table>
       </div>
-      <div class="sin-datos" data-buscar-vacio hidden>Ninguna cuenta coincide con la búsqueda.</div>
+      <div class="sin-datos vacio-ilus" data-buscar-vacio hidden>
+        <svg th:replace="~{fragments/ilustraciones :: sinCuentas}"></svg>
+        <b>Ninguna cuenta coincide con la búsqueda</b>
+        <span>Revise el nombre o el correo escrito. Las cuentas nuevas las registra el administrador en esta misma pantalla.</span>
+      </div>
     </section>
   </main>
 </div>

@@ -7,6 +7,21 @@
     <img class="fondo" th:src="@{/img/sede-municipalidad.jpg}" alt="Sede de la Municipalidad de Los Olivos">
     <div class="velo"></div>
     <img class="ciudad" th:src="@{/img/ciudad-trazo.svg}" alt="" aria-hidden="true">
+    <!-- Avión de papel en trazo fino que cruza la portada (mismo estilo que la silueta de la ciudad) -->
+    <svg class="vuelos" id="vuelos" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true">
+      <path id="ruta-avion" d="M-80 46 C 180 18, 400 58, 660 32 S 1060 12, 1300 36 S 1480 30, 1560 20"
+            stroke="#fff" stroke-opacity=".14" stroke-width="1.1" stroke-dasharray="2 8" stroke-linecap="round"/>
+      <g class="avion">
+        <g transform="scale(.85) translate(-30 -18)">
+          <path d="M0 4 L60 18 L20 20 Z" stroke="#fff" stroke-opacity=".85" stroke-width="1.15" stroke-linejoin="round"/>
+          <path d="M20 20 L60 18 L6 34 Z" stroke="#fff" stroke-opacity=".85" stroke-width="1.15" stroke-linejoin="round" fill="#0B4F9F" fill-opacity=".35"/>
+          <path d="M20 20 L60 18 L24 27" stroke="#EE7621" stroke-width="1.15" stroke-linejoin="round"/>
+        </g>
+        <animateMotion dur="18s" repeatCount="indefinite" rotate="auto" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines=".45 0 .55 1">
+          <mpath href="#ruta-avion"/>
+        </animateMotion>
+      </g>
+    </svg>
     <div class="texto">
       <div class="entidad">Municipalidad Distrital de Los Olivos</div>
       <h1>Sistema de<br>Trámite <span>Documentario</span></h1>
@@ -47,5 +62,9 @@
     </div>
   </section>
 </div>
+<script>
+  // Con "reducir movimiento" activado, los papeles quedan quietos
+  (function () { var v = document.getElementById('vuelos'); if (v && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches && v.pauseAnimations) { v.pauseAnimations(); } })();
+</script>
 </body>
 </html>

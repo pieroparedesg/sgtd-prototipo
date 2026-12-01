@@ -15,6 +15,7 @@ import pe.edu.unmsm.sgtd.servicio.ResultadoDerivacion;
 import pe.edu.unmsm.sgtd.servicio.ServicioDerivacion;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
 import java.util.Optional;
@@ -48,11 +49,14 @@ public class ExpedienteController {
     }
 
     @GetMapping("/")
-    public String inicio(Model model) {
+    public String inicio(Authentication auth, Model model) {
         model.addAttribute("expedientes", expedientes.listarTodos());
         model.addAttribute("hoy", LocalDate.now(reloj));
         model.addAttribute("canalDisponible", canal.isDisponible());
         model.addAttribute("rutas", rutasVigentes());
+        // Solo lectura, para el saludo de la bandeja: el área del funcionario que inició sesión (si tiene una)
+        model.addAttribute("miArea", auth == null ? null : funcionarios.buscarPorCorreo(auth.getName())
+                .map(f -> f.getArea() == null ? null : f.getArea().getNombre()).orElse(null));
         return "index";
     }
 
@@ -66,6 +70,9 @@ public class ExpedienteController {
         model.addAttribute("canalDisponible", canal.isDisponible());
         model.addAttribute("esDeMiArea", operador.map(f -> e.get().getAreaActual().equals(f.getArea())).orElse(false));
         model.addAttribute("destinoPrevisto", destinoPrevisto(e.get()));
+        // Solo lectura, para dibujar la ruta del trámite: sus reglas vigentes en orden
+        model.addAttribute("rutaTramite", reglas.vigentesDe(e.get().getTipoTramite().getNombre()).stream()
+                .sorted(Comparator.comparingInt(ReglaDerivacion::getOrden)).toList());
         return "expediente";
     }
 

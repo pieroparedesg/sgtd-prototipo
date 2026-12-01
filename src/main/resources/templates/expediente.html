@@ -51,6 +51,21 @@
       </ol>
     </section>
 
+    <!-- Ruta del trámite según sus reglas vigentes (lectura). Tras derivar, ruta.js anima el paso del documento. -->
+    <section class="tarjeta ruta-tarjeta" aria-labelledby="ruta-t" th:unless="${rutaTramite == null or rutaTramite.isEmpty()}"
+             th:with="ultimo=${e.historial.isEmpty() ? null : e.historial[e.historial.size() - 1]}">
+      <div class="ruta-cab">
+        <h2 class="h2" id="ruta-t">Ruta del trámite</h2>
+        <span class="nota" th:text="${e.tipoTramite.nombre + (e.requiereOpinionLegal() ? ' · requiere opinión legal' : '')}">Trámite</span>
+      </div>
+      <ol class="ruta-exp" id="ruta-exp"
+          th:attr="data-actual=${e.areaActual.nombre},data-estado=${e.estado.nombre},data-opinion=${e.requiereOpinionLegal()},
+                   data-animar-desde=${ok != null and #strings.contains(ok, 'derivado') and ultimo != null and ultimo.areaOrigen() != null} ? ${ultimo.areaOrigen().nombre} : ''">
+        <li th:attr="data-area=${rutaTramite[0].areaOrigen.nombre}" th:text="${rutaTramite[0].areaOrigen.nombre}">Mesa de Partes</li>
+        <li th:each="r : ${rutaTramite}" th:attr="data-area=${r.areaDestino.nombre},data-condicionada=${r.condicionada}" th:text="${r.areaDestino.nombre}">Área</li>
+      </ol>
+    </section>
+
     <div class="fila-flex stretch">
       <section class="tarjeta col-1" style="display:flex; flex-direction:column">
         <div class="cuerpo">
@@ -167,5 +182,6 @@
   </form>
 </dialog>
 <script th:src="@{/js/derivar.js}" defer></script>
+<script th:src="@{/js/ruta.js}" defer></script>
 </body>
 </html>

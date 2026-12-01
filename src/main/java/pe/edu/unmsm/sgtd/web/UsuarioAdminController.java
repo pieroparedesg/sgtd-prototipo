@@ -2,6 +2,9 @@ package pe.edu.unmsm.sgtd.web;
 
 import pe.edu.unmsm.sgtd.dominio.RolUsuario;
 import pe.edu.unmsm.sgtd.dominio.Usuario;
+import pe.edu.unmsm.sgtd.repositorio.IRepositorioFuncionarios;
+import java.util.HashMap;
+import java.util.Map;
 import pe.edu.unmsm.sgtd.servicio.ErrorUsuarioException;
 import pe.edu.unmsm.sgtd.servicio.ServicioUsuarios;
 import org.springframework.security.core.Authentication;
@@ -17,11 +20,22 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @Controller
 public class UsuarioAdminController {
     private final ServicioUsuarios servicio;
-    public UsuarioAdminController(ServicioUsuarios servicio) { this.servicio = servicio; }
+    private final IRepositorioFuncionarios funcionarios;
+    public UsuarioAdminController(ServicioUsuarios servicio, IRepositorioFuncionarios funcionarios) {
+        this.servicio = servicio; this.funcionarios = funcionarios;
+    }
 
     @GetMapping("/admin/usuarios")
     public String listar(Model model) {
-        model.addAttribute("usuarios", servicio.listar());
+        var lista = servicio.listar();
+        model.addAttribute("usuarios", lista);
+        // Solo lectura: área del funcionario asociado a cada cuenta (por correo), para mostrarla en la tabla
+        Map<String, String> areas = new HashMap<>();
+        for (Usuario u : lista) {
+            funcionarios.buscarPorCorreo(u.email()).filter(f -> f.getArea() != null)
+                    .ifPresent(f -> areas.put(u.email(), f.getArea().getNombre()));
+        }
+        model.addAttribute("areasUsuario", areas);
         model.addAttribute("roles", RolUsuario.values());
         return "usuarios";
     }

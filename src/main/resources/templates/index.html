@@ -11,6 +11,7 @@
         <div class="eyebrow">Bandeja de trámites</div>
         <h1 class="titulo">Expedientes</h1>
         <p class="sub">Todos los trámites en curso. Filtre por estado, área o número.</p>
+        <p class="saludo" id="saludo" hidden th:if="${usuarioActual != null}" th:attr="data-nombre=${usuarioActual.nombreCompleto},data-area=${miArea}"></p>
       </div>
       <div class="der">
         <div class="stat"><b class="num" th:text="${expedientes.size()}">0</b><span>en la bandeja</span></div>
@@ -81,7 +82,8 @@
         <button type="button" class="vista-btn" data-vista="lista" aria-pressed="true"><svg th:replace="~{fragments/iconos :: carpeta(18)}"></svg>Lista</button>
         <button type="button" class="vista-btn" data-vista="tablero" aria-pressed="false"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4h4v16H4zM10 4h4v11h-4zM16 4h4v7h-4z"/></svg>Por áreas</button>
         <button type="button" class="vista-btn" data-vista="flujo" aria-pressed="false"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h5l4-6h4M8 12h8M8 12l4 6h4"/><path d="M16 4h5v4h-5zM16 10h5v4h-5zM16 16h5v4h-5z"/></svg>Flujo entre áreas</button>
-        <span class="vistas-ayuda">Los filtros se aplican a las tres vistas. <kbd>Ctrl</kbd>+<kbd>K</kbd> abre un expediente por número.</span>
+        <button type="button" class="vista-btn" data-vista="calendario" aria-pressed="false"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/><path d="M8 14h3v3H8z"/></svg>Calendario</button>
+        <span class="vistas-ayuda">Los filtros se aplican a todas las vistas. <kbd>Ctrl</kbd>+<kbd>K</kbd> abre un expediente por número.</span>
       </div>
       <div class="filtros">
         <div class="buscador">
@@ -150,6 +152,7 @@
       </div>
       <div class="tablero" id="vista-tablero" hidden></div>
       <div class="flujo" id="vista-flujo" hidden></div>
+      <div class="calendario" id="vista-calendario" hidden></div>
       <div class="sin-datos estado-vacio" id="sin-resultados" hidden>
         <svg class="ilustracion" width="72" height="72" viewBox="0 0 72 72" aria-hidden="true">
           <rect x="8" y="18" width="46" height="38" fill="#E8F0FA" stroke="#9FB6D6" stroke-width="2"/>

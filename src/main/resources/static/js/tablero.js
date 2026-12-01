@@ -21,23 +21,8 @@
     'Solicitud de acceso a la información pública': 'acc'
   };
 
-  // Íconos de trazo fino por área (mismo estilo que la silueta de ciudad). Trazo azul y un detalle naranja.
-  var ICONO_AREA = {
-    'Mesa de Partes': '<path d="M5 41H43M9 41V17H39V41"/><path d="M7 17l3-7h28l3 7"/><path d="M15 41V29h18v12M15 29h18"/><path class="n" d="M21 22h6v5h-6z"/>',
-    'Licencias y Fiscalización': '<path d="M5 41H43M9 41V20H39V41"/><path d="M7 20l2-8h30l2 8M7 20a4 4 0 0 0 8 0a4 4 0 0 0 9 0a4 4 0 0 0 8 0a4 4 0 0 0 9 0"/><path d="M14 41V28h8v13M27 28h8v7h-8z"/><path class="n" d="M27 31h8"/>',
-    'Asesoría Legal': '<path d="M5 41H43M24 8V36M16 41l8-5 8 5"/><path d="M10 14H38"/><path d="M10 14l-5 12h10zM38 14l-5 12h10z"/><path class="n" d="M5 26a5 3 0 0 0 10 0M33 26a5 3 0 0 0 10 0"/><circle class="n" cx="24" cy="8" r="2"/>',
-    'Servicios Públicos': '<path d="M5 41H43M14 41V11M14 11h9"/><path class="n" d="M20 11l3 5h-6z"/><circle cx="33" cy="27" r="8"/><path d="M33 35v6M33 38l-3-3"/>',
-    'Secretaría General': '<path d="M5 41H43M8 41V36H40V41M10 36V22M17 36V22M24 36V22M31 36V22M38 36V22M7 22H41L24 12z"/><path d="M24 12V4"/><path class="n" d="M24 4h7v4h-7"/>'
-  };
-  function iconoArea(area) {
-    var cuerpo = ICONO_AREA[area] || '<path d="M5 41H43M10 41V14H38V41M16 22h6v6h-6zM26 22h6v6h-6zM20 41V32h8v9"/>';
-    var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    s.setAttribute('viewBox', '0 0 48 48');
-    s.setAttribute('class', 'ico-area');
-    s.setAttribute('aria-hidden', 'true');
-    s.innerHTML = cuerpo;
-    return s;
-  }
+  // Íconos de área: archivo común iconos-area.js
+  function iconoArea(area) { return window.SGTD && window.SGTD.iconoArea ? window.SGTD.iconoArea(area) : document.createElement('span'); }
 
   function fechaIso(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
   var hoy = fechaIso(bandeja.getAttribute('data-hoy'));
@@ -69,6 +54,7 @@
       dias: parseInt(a('dias'), 10),
       plazo: parseInt(a('plazo'), 10),
       vence: fechaIso(a('vence')),
+      registro: fechaIso(a('registro')),
       opinion: a('opinion') === 'true',
       semaforo: a('semaforo'),
       observacion: a('observacion'),
@@ -453,11 +439,125 @@
   }
 
   // ======================================================================
+  // Vista "Calendario": un mes con la carga de expedientes en curso por día y lo que vence cada día
+  // ======================================================================
+  var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'setiembre', 'octubre', 'noviembre', 'diciembre'];
+  var desfaseMes = 0;
+  function mismoDia(x, y) { return x.getFullYear() === y.getFullYear() && x.getMonth() === y.getMonth() && x.getDate() === y.getDate(); }
+  function tono(t) {   // papel azulado -> azul institucional
+    var a = [238, 243, 250], b = [11, 79, 159];
+    return 'rgb(' + a.map(function (v, i) { return Math.round(v + (b[i] - v) * t); }).join(',') + ')';
+  }
+  function pintarCalendario() {
+    var cont = document.getElementById('vista-calendario');
+    cont.textContent = '';
+    var base = new Date(hoy.getFullYear(), hoy.getMonth() + desfaseMes, 1);
+    var vis = visibles().filter(abierto);
+
+    var cab = el('div', 'cal-cab');
+    var nav = el('div', 'cal-nav');
+    var ant = el('button', 'cal-btn', '‹'); ant.type = 'button'; ant.setAttribute('aria-label', 'Mes anterior');
+    var sig = el('button', 'cal-btn', '›'); sig.type = 'button'; sig.setAttribute('aria-label', 'Mes siguiente');
+    var tit = el('h3', 'cal-titulo', MESES[base.getMonth()].charAt(0).toUpperCase() + MESES[base.getMonth()].slice(1) + ' ' + base.getFullYear());
+    tit.setAttribute('aria-live', 'polite');
+    nav.appendChild(ant); nav.appendChild(tit); nav.appendChild(sig);
+    if (desfaseMes !== 0) { var vol = el('button', 'cal-hoy', 'Volver a hoy'); vol.type = 'button'; vol.addEventListener('click', function () { desfaseMes = 0; pintarCalendario(); }); nav.appendChild(vol); }
+    cab.appendChild(nav);
+    var ley = el('div', 'cal-ley');
+    ley.appendChild(el('span', null, 'Expedientes en curso por día:'));
+    var escala = el('span', 'cal-escala');
+    for (var k = 0; k <= 6; k++) { var i = el('i'); i.style.background = tono(k / 6 * .85); escala.appendChild(i); }
+    ley.appendChild(el('small', null, 'menos'));
+    ley.appendChild(escala);
+    ley.appendChild(el('small', null, 'más'));
+    var lv = el('span', 'cal-ley-v'); lv.appendChild(el('i', 'vchip-m')); lv.appendChild(document.createTextNode('vence ese día'));
+    ley.appendChild(lv);
+    cab.appendChild(ley);
+    cont.appendChild(cab);
+    ant.addEventListener('click', function () { desfaseMes--; pintarCalendario(); });
+    sig.addEventListener('click', function () { desfaseMes++; pintarCalendario(); });
+
+    var grid = el('div', 'cal-grid');
+    ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'].forEach(function (d) { grid.appendChild(el('div', 'cal-dsem', d)); });
+    var primero = (base.getDay() + 6) % 7;                 // lunes = 0
+    var diasMes = new Date(base.getFullYear(), base.getMonth() + 1, 0).getDate();
+    var maxCarga = Math.max(1, vis.length);
+    for (var v = 0; v < primero; v++) { grid.appendChild(el('div', 'cal-dia fuera')); }
+    for (var d = 1; d <= diasMes; d++) {
+      var f = new Date(base.getFullYear(), base.getMonth(), d);
+      var fer = FERIADOS[d + '/' + (f.getMonth() + 1)];
+      var enCurso = vis.filter(function (e) { return e.registro <= f && f <= e.vence; });
+      var vencen = vis.filter(function (e) { return mismoDia(e.vence, f); });
+      var t = enCurso.length / maxCarga * .85;
+      var celda = el('div', 'cal-dia' + ((f.getDay() === 0 || f.getDay() === 6 || fer) ? ' inh' : '') + (mismoDia(f, hoy) ? ' hoy' : '') + (f < hoy && !mismoDia(f, hoy) ? ' pasado' : ''));
+      celda.style.setProperty('--fondo', tono(t));
+      celda.style.setProperty('--tinta', t > .45 ? '#fff' : 'var(--texto)');
+      var sup = el('div', 'cal-sup');
+      sup.appendChild(el('b', 'num', String(d)));
+      if (mismoDia(f, hoy)) { sup.appendChild(el('span', 'cal-etq hoy', 'Hoy')); }
+      else if (fer) { sup.appendChild(el('span', 'cal-etq', 'Feriado')); }
+      celda.appendChild(sup);
+      if (fer) { celda.title = fer; }
+      if (enCurso.length) { celda.appendChild(el('span', 'cal-carga', enCurso.length + ' en curso')); }
+      var chips = el('div', 'cal-chips');
+      vencen.forEach(function (e) {
+        var c = el('a', 'vchip' + (e.dias <= 3 ? ' urg' : ''), e.corto);
+        c.href = e.href;
+        c.title = e.numero + ' · ' + e.asunto + ' · vence este día';
+        chips.appendChild(c);
+      });
+      celda.appendChild(chips);
+      celda.setAttribute('aria-label', d + ' de ' + MESES[f.getMonth()] + (fer ? ', feriado' : '') + '. ' + enCurso.length + ' en curso.' +
+        (vencen.length ? ' Vence: ' + vencen.map(function (e) { return e.numero; }).join(', ') + '.' : ''));
+      grid.appendChild(celda);
+    }
+    cont.appendChild(grid);
+  }
+
+  // ======================================================================
+  // Saludo de la franja: hora del día y resumen del área de quien inició sesión
+  // ======================================================================
+  function pintarSaludo() {
+    var s = document.getElementById('saludo');
+    if (!s) { return; }
+    var h = new Date().getHours();
+    var saludo = h < 12 ? 'Buenos días' : (h < 19 ? 'Buenas tardes' : 'Buenas noches');
+    var nombre = (s.getAttribute('data-nombre') || '').split(' ')[0];
+    var area = s.getAttribute('data-area');
+    var lista = exps.filter(function (e) { return abierto(e) && (!area || e.area === area); });
+    var urg = lista.filter(function (e) { return e.dias <= 3; }).length;
+    s.textContent = '';
+    if (area) { s.appendChild(iconoArea(area)); }
+    var t = el('span');
+    t.appendChild(el('b', null, saludo + (nombre ? ', ' + nombre : '') + '.'));
+    var resumen = area
+      ? (lista.length ? ' ' + area + ' tiene ' + lista.length + (lista.length === 1 ? ' expediente en curso' : ' expedientes en curso') : ' ' + area + ' no tiene expedientes en curso.')
+      : ' La bandeja tiene ' + lista.length + ' expedientes en curso';
+    t.appendChild(document.createTextNode(resumen));
+    if (lista.length) {
+      t.appendChild(document.createTextNode(urg ? (urg === 1 ? ', 1 vence en 3 días o menos.' : ', ' + urg + ' vencen en 3 días o menos.') : ', ninguno por vencer.'));
+    }
+    s.appendChild(t);
+    if (area && lista.length) {
+      var b = el('button', 'act saludo-ver', 'Ver solo los de mi área');
+      b.type = 'button';
+      b.addEventListener('click', function () {
+        var sel = document.getElementById('filtro-area');
+        sel.value = area;
+        sel.dispatchEvent(new Event('change'));
+        document.querySelector('.tarjeta-tabla').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      s.appendChild(b);
+    }
+    s.hidden = false;
+  }
+
+  // ======================================================================
   // Cambio de vista
   // ======================================================================
   var CLAVE = 'sgtd.vista';
   var botones = Array.prototype.slice.call(document.querySelectorAll('.vista-btn'));
-  var vistas = { lista: document.getElementById('vista-lista'), tablero: document.getElementById('vista-tablero'), flujo: document.getElementById('vista-flujo') };
+  var vistas = { lista: document.getElementById('vista-lista'), tablero: document.getElementById('vista-tablero'), flujo: document.getElementById('vista-flujo'), calendario: document.getElementById('vista-calendario') };
   var actual = 'lista';
   function mostrar(v) {
     actual = vistas[v] ? v : 'lista';
@@ -472,6 +572,7 @@
     pintarVencimientos();
     if (actual === 'tablero') { pintarTablero(); }
     if (actual === 'flujo') { pintarFlujo(); }
+    if (actual === 'calendario') { pintarCalendario(); }
   }
   botones.forEach(function (b) { b.addEventListener('click', function () { mostrar(b.getAttribute('data-vista')); }); });
   document.addEventListener('bandeja:filtrada', redibujar);
@@ -485,6 +586,7 @@
   });
 
   pintarSemaforo();
+  pintarSaludo();
   var guardada = 'lista';
   try { guardada = sessionStorage.getItem(CLAVE) || 'lista'; } catch (e) { /* sin almacenamiento */ }
   mostrar(guardada);

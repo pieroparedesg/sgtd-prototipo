@@ -4,7 +4,7 @@
   'use strict';
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
 
-  var RETARDO_PANTALLA = 150;   // ms antes de mostrar la pantallita
+  var RETARDO_PANTALLA = 120;   // ms antes de mostrar la pantallita
   var LIMITE = 15000;           // ms: si la navegación no ocurre (cancelada, descarga), se apaga todo
   var barra, pantalla, tPantalla, tLimite;
 
@@ -26,11 +26,32 @@
     var texto = document.createElement('span');
     texto.className = 'nav-carga-texto';
     texto.textContent = 'Cargando…';
-    var pista = document.createElement('div');
-    pista.className = 'nav-carga-pista';
-    pista.appendChild(document.createElement('span'));
+    // Silueta de la ciudad que se dibuja trazo a trazo (cada trazo con pathLength=1 para animar el dibujo)
+    var ciudad = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    ciudad.setAttribute('class', 'nav-carga-ciudad');
+    ciudad.setAttribute('viewBox', '0 0 260 80');
+    ciudad.setAttribute('fill', 'none');
+    var trazos = [
+      ['M4 78 H256', ''],
+      ['M16 78 V50 H44 V78 M22 58 h6 v6 h-6z M32 58 h6 v6 h-6z', ''],
+      ['M54 78 V20 H84 V78 M60 20 V12 H78 V20 M61 30 h6 v6 h-6z M72 30 h6 v6 h-6z M61 44 h6 v6 h-6z M72 44 h6 v6 h-6z M64 78 v-10 h10 v10', ''],
+      ['M66 12 V4 M62 4 h8', 'n'],
+      ['M104 66 a10 10 0 1 1 .1 0 M104 66 V78', ''],
+      ['M122 78 V52 L142 38 L162 52 V78 M132 58 h6 v6 h-6z M146 58 h6 v6 h-6z M137 78 v-9 h10 v9', ''],
+      ['M176 78 V42 H212 V78 M184 50 h7 v6 h-7z M197 50 h7 v6 h-7z M184 63 h7 v6 h-7z', ''],
+      ['M197 63 h7 v6 h-7z', 'n'],
+      ['M232 68 a8 8 0 1 1 .1 0 M232 68 V78', '']
+    ];
+    trazos.forEach(function (t, i) {
+      var p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      p.setAttribute('d', t[0]);
+      p.setAttribute('pathLength', '1');
+      p.setAttribute('class', 'tz' + (t[1] ? ' ' + t[1] : ''));
+      p.style.animationDelay = (i * 0.12) + 's';
+      ciudad.appendChild(p);
+    });
+    pantalla.appendChild(ciudad);
     pantalla.appendChild(texto);
-    pantalla.appendChild(pista);
     document.body.appendChild(barra);
     document.body.appendChild(pantalla);
   }
