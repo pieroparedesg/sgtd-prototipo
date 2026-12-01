@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Gestión de usuarios</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Nunito',system-ui,sans-serif;color:#1E293B}
+.t{font-family:'Bricolage Grotesque','Nunito',sans-serif}
+a{color:#0B4F9F}a:hover{color:#0A4285}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #F59E0B;outline-offset:2px}
+.tab,.act,.kpi,.row,button,a{transition:background-color .15s,border-color .15s,color .15s}
+.tab:hover{background:rgba(255,255,255,.14)}
+.act{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid transparent;border-radius:2px;font-weight:700;font-size:14px;text-decoration:none;color:#0B4F9F;white-space:nowrap;background:transparent;cursor:pointer;font-family:inherit}
+.act:hover{background:#EAF1FB;border-color:#B9CDE8;color:#0A4285}
+.kpi:hover{border-color:#0B4F9F}
+.row:hover{background:#F6F9FD}
+.h2::before{content:'';display:inline-block;width:4px;height:16px;background:#EE7621;border-radius:2px;margin-right:10px;vertical-align:-2px}
+.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</helmet>
+<div style="position:relative;min-height:900px;background:#F4F6F9;display:flex;flex-direction:column">
+  <header>
+    <div style="background:#FFFFFF;border-bottom:1px solid #D5DCE6">
+      <div style="max-width:1200px;margin:0 auto;padding:10px 24px;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
+        <div style="display:flex;align-items:center;gap:18px">
+          <img src="/img/logo-los-olivos-horizontal.png" alt="Municipalidad de Los Olivos" style="height:64px;width:auto;display:block">
+          <span style="width:1px;height:48px;background:#D5DCE6"></span>
+          <span class="t" style="font-size:30px;font-weight:800;letter-spacing:-.025em;color:#0A4285;line-height:1">Sistema de Trámite Documentario</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px">
+          <div style="display:flex;align-items:center;gap:10px;border:1px solid #D5DCE6;padding:4px 14px 4px 4px;background:#FBFCFD">
+            <span style="width:40px;height:40px;display:block;flex:none;line-height:0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="40" height="40" role="img" aria-label="Usuario"><rect width="40" height="40" fill="#DCE8F7"/><rect x="21" y="29" width="6" height="8" fill="#D9A07E"/><path d="M5 48c0-8.500 7-13 19-13s19 4.500 19 13z" fill="#0A4285"/><path d="M18.500 35.500 24 43l5.500-7.500z" fill="#FFFFFF"/><path d="M22.500 38.500h3l1 7h-5z" fill="#EE7621"/><ellipse cx="24" cy="22" rx="8" ry="9.500" fill="#E8B796"/><path d="M15.500 21c-1-8 3-12 8.500-12s9.500 4 8.500 12c-1-3-3-5.500-4.500-6-2.500 1.500-8 1.500-10.500 0-1.500.8-3 3-2 6z" fill="#2B1B12"/><circle cx="20.500" cy="23.500" r="1" fill="#2B1B12"/><circle cx="27.500" cy="23.500" r="1" fill="#2B1B12"/><path d="M21.500 27.500c1.500 1.200 3.500 1.200 5 0" fill="none" stroke="#9A5B43" stroke-width="1.200" stroke-linecap="round"/></svg></span>
+            <div style="display:flex;flex-direction:column;line-height:1.2"><span style="font-size:14px;font-weight:800">Administrador</span><span style="font-size:12.5px;color:#475569">Administración</span></div>
+          </div>
+          <a class="act" href="Main.dc.html" style="border-color:#9FB6D6;height:44px;box-sizing:border-box"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true" style="flex:none"><path d="M10 4H4v16h6"/><path d="M15 8l4 4-4 4M19 12H9"/></svg>Salir</a>
+        </div>
+      </div>
+    </div>
+    <nav aria-label="Principal" style="background:#0B4F9F"><div style="max-width:1200px;margin:0 auto;padding:0 24px;box-sizing:border-box;display:flex;flex-wrap:wrap"><a class="tab" href="Expedientes.dc.html" style="display:flex;align-items:center;gap:9px;text-decoration:none;font-size:16px;padding:0 20px;height:48px;box-sizing:border-box;border-bottom:4px solid transparent;color:#FFFFFF;font-weight:600;background:transparent"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true" style="flex:none"><path d="M3 6.5h6.5l2 2.5H21v10.5H3z" fill="currentColor" fill-opacity=".16"/><path d="M3 11.5h18"/></svg>Expedientes</a><a class="tab" href="Notificaciones.dc.html" style="display:flex;align-items:center;gap:9px;text-decoration:none;font-size:16px;padding:0 20px;height:48px;box-sizing:border-box;border-bottom:4px solid transparent;color:#FFFFFF;font-weight:600;background:transparent"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true" style="flex:none"><path d="M5.5 17.5V11a6.5 6.5 0 0 1 13 0v6.5l1.5 2H4z" fill="currentColor" fill-opacity=".16"/><path d="M9.5 21.5h5"/><path d="M12 2.5v2"/></svg>Notificaciones<span class="num" aria-label="1 pendiente" style="min-width:22px;height:22px;box-sizing:border-box;padding:0 6px;border-radius:2px;background:#EE7621;color:#1B1200;font-size:13px;font-weight:800;display:inline-flex;align-items:center;justify-content:center">1</span></a><a class="tab" href="Usuarios.dc.html" style="display:flex;align-items:center;gap:9px;text-decoration:none;font-size:16px;padding:0 20px;height:48px;box-sizing:border-box;border-bottom:4px solid #EE7621;color:#FFFFFF;font-weight:800;background:rgba(255,255,255,.12)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true" style="flex:none"><path d="M2.5 20v-1.5a4.5 4.5 0 0 1 4.5-4.5h4a4.5 4.5 0 0 1 4.5 4.5V20z" fill="currentColor" fill-opacity=".16"/><rect x="6" y="5" width="5" height="6" fill="currentColor" fill-opacity=".16"/><path d="M17 5.5a3 3 0 0 1 0 5.5M19 14.3a4.5 4.5 0 0 1 2.5 4.2V20"/></svg>Usuarios</a></div></nav>
+  </header>
+  <section style="background:#E8F0FA;border-bottom:1px solid #C3D3E8"><div style="max-width:1200px;margin:0 auto;padding:26px 24px 24px;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:24px"><div style="display:flex;flex-direction:column;gap:10px;min-width:0"><div style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#B45309"><span style="width:24px;height:3px;background:#EE7621"></span>Administración</div><h1 style="margin:0;font-family:'Bricolage Grotesque','Nunito',sans-serif;font-size:46px;line-height:1.02;font-weight:800;letter-spacing:-.03em;color:#0A4285">Usuarios</h1><p style="margin:0;font-size:16px;color:#475569;max-width:560px;line-height:1.45">Cree cuentas, cambie roles o desactive el acceso. El cambio de rol rige desde el siguiente inicio de sesión.</p></div><div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px"><div style="display:flex;flex-direction:column;gap:2px;padding:0 20px;border-left:1px solid #B7C9E2"><span class="num t" style="font-size:34px;line-height:1;font-weight:800;color:#0A4285">{{total}}</span><span style="font-size:13px;font-weight:700;color:#475569">cuentas</span></div><div style="display:flex;flex-direction:column;gap:2px;padding:0 20px;border-left:1px solid #B7C9E2"><span class="num t" style="font-size:34px;line-height:1;font-weight:800;color:#1E7B46">{{activos}}</span><span style="font-size:13px;font-weight:700;color:#475569">activas</span></div></div></div></section>
+  <main style="flex:1;max-width:1200px;width:100%;margin:0 auto;padding:24px 24px 40px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px">
+    <sc-if value="{{msg}}" hint-placeholder-val="{{ false }}"><div role="status" style="display:flex;align-items:center;gap:10px;background:#DDF3E4;border:1px solid #A6D9B9;border-radius:2px;padding:10px 14px;color:#0F5132;font-size:15px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true" style="flex:none"><rect x="3" y="3" width="18" height="18" fill="currentColor" fill-opacity=".16"/><path d="M7.5 12.5l3 3 6-7"/></svg><span>{{msg}}</span></div></sc-if>
+    <sc-if value="{{error}}" hint-placeholder-val="{{ false }}"><div role="alert" style="display:flex;align-items:center;gap:10px;background:#FDECEC;border:1px solid #F0A8A8;border-radius:2px;padding:10px 14px;color:#7A1212;font-size:15px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true" style="flex:none"><path d="M12 3 2.5 20.5h19z" fill="currentColor" fill-opacity=".16"/><path d="M12 10v5M12 17.5v1"/></svg><span>{{error}}</span></div></sc-if>
+    <section style="background:#FFFFFF;border:1px solid #D5DCE6;border-radius:2px;padding:16px;display:flex;flex-direction:column;gap:12px">
+      <h2 class="h2" style="margin:0;font-family:'Bricolage Grotesque','Nunito',sans-serif;font-size:19px;font-weight:700;letter-spacing:-.01em;color:#0A4285">Nuevo usuario</h2>
+      <form onsubmit="return false" style="display:grid;grid-template-columns:1.2fr 1.3fr 1fr 1fr auto;gap:12px;align-items:end">
+        <div style="display:flex;flex-direction:column;gap:6px;min-width:0"><label for="n" style="font-size:13px;font-weight:700;color:#334155">Nombre completo</label><input id="n" type="text" value="{{fn}}" onChange="{{onN}}" style="height:40px;border:1px solid #94A3B8;border-radius:2px;padding:0 12px;font-size:15px;font-family:inherit;box-sizing:border-box;width:100%;background:#FFFFFF;color:#1E293B"></div><div style="display:flex;flex-direction:column;gap:6px;min-width:0"><label for="e" style="font-size:13px;font-weight:700;color:#334155">Correo</label><input id="e" type="email" value="{{fe}}" onChange="{{onE}}" style="height:40px;border:1px solid #94A3B8;border-radius:2px;padding:0 12px;font-size:15px;font-family:inherit;box-sizing:border-box;width:100%;background:#FFFFFF;color:#1E293B"></div><div style="display:flex;flex-direction:column;gap:6px;min-width:0"><label for="p" style="font-size:13px;font-weight:700;color:#334155">Contraseña</label><input id="p" type="password" value="{{fp}}" onChange="{{onP}}" style="height:40px;border:1px solid #94A3B8;border-radius:2px;padding:0 12px;font-size:15px;font-family:inherit;box-sizing:border-box;width:100%;background:#FFFFFF;color:#1E293B"></div>
+        <div style="display:flex;flex-direction:column;gap:6px;min-width:0"><label for="r" style="font-size:13px;font-weight:700;color:#334155">Rol</label><select id="r" value="{{fr}}" onChange="{{onR}}" style="height:40px;border:1px solid #94A3B8;border-radius:2px;padding:0 12px;font-size:15px;font-family:inherit;box-sizing:border-box;width:100%;background:#FFFFFF;color:#1E293B"><option>Mesa de Partes</option><option>Área</option><option>Administrador</option></select></div>
+        <button onClick="{{crear}}" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:2px;font-size:15px;font-weight:700;text-decoration:none;box-sizing:border-box;cursor:pointer;font-family:inherit;white-space:nowrap;background:#0B4F9F;color:#FFFFFF;border:1px solid #0B4F9F;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true" style="flex:none"><path d="M12 4.5v15M4.5 12h15"/></svg>Crear</button>
+      </form>
+    </section>
+    <section style="background:#FFFFFF;border:1px solid #D5DCE6;border-radius:2px;overflow:hidden">
+      <div style="overflow-x:auto"><table style="width:100%;min-width:900px;border-collapse:collapse;font-size:15px">
+        <caption style="position:absolute;left:-9999px">Usuarios del sistema</caption>
+        <thead><tr style="background:#EEF2F7;text-align:left"><th scope="col" style="padding:12px 16px;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#0A4285">Usuario</th><th scope="col" style="padding:12px 16px;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#0A4285">Rol</th><th scope="col" style="padding:12px 16px;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#0A4285">Estado</th><th scope="col" style="padding:12px 16px;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#0A4285">Acceso</th></tr></thead>
+        <tbody>
+          <sc-for list="{{usuarios}}" as="u" hint-placeholder-count="3">
+          <tr class="row" style="border-top:1px solid #E8EDF3">
+            <td style="padding:12px 16px"><div style="font-weight:800">{{u.nombre}}</div><div style="font-size:13px;color:#475569">{{u.correo}}</div></td>
+            <td style="padding:10px 16px"><div style="display:inline-flex;align-items:stretch;border:1px solid #94A3B8;border-radius:2px;overflow:hidden;background:#FFFFFF;height:36px">
+              <div style="position:relative;display:flex;align-items:center"><select aria-label="Rol de {{u.nombre}}" value="{{u.rolSel}}" onChange="{{u.onRol}}" style="appearance:none;-webkit-appearance:none;border:0;background:transparent;height:34px;padding:0 30px 0 12px;font-size:14px;font-weight:600;font-family:inherit;color:#1E293B;min-width:150px"><option>Mesa de Partes</option><option>Área</option><option>Administrador</option></select><span style="position:absolute;right:8px;pointer-events:none;color:#475569;display:flex"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true" style="flex:none"><path d="M6 9l6 6 6-6"/></svg></span></div>
+              <button onClick="{{u.aplicar}}" style="display:flex;align-items:center;gap:6px;padding:0 12px;border:0;border-left:1px solid #94A3B8;background:#EAF1FB;color:#0A4285;font-size:13px;font-weight:700;font-family:inherit;cursor:pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true" style="flex:none"><rect x="3" y="3" width="18" height="18" fill="currentColor" fill-opacity=".16"/><path d="M7.5 12.5l3 3 6-7"/></svg>Aplicar</button>
+            </div></td>
+            <td style="padding:12px 16px"><span style="{{u.badge}}"><span style="{{u.dot}}"></span>{{u.estado}}</span></td>
+            <td style="padding:8px 12px"><button class="act" onClick="{{u.toggle}}" style="{{u.accStyle}}">{{u.accion}}</button></td>
+          </tr>
+          </sc-for>
+        </tbody>
+      </table></div>
+    </section>
+  </main>
+  
+  
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  state = { users: [
+    { nombre: 'Rosa Quispe Huamán', correo: 'rosa@muni-losolivos.example', rol: 'Mesa de Partes', activo: true },
+    { nombre: 'Carlos', correo: 'carlos@muni-losolivos.example', rol: 'Área', activo: true },
+    { nombre: 'Administrador', correo: 'admin@muni-losolivos.example', rol: 'Administrador', activo: true, propia: true } ],
+    sel: {}, msg: '', error: '', fn: '', fe: '', fp: '', fr: 'Mesa de Partes' };
+  renderVals() {
+    const tone = {
+      'Registrado': ['#EEF1F5','#1E293B','#64748B','#CBD5E1'],
+      'En trámite': ['#E3EEFB','#0A3D80','#0B4F9F','#B7CDEC'],
+      'Observado': ['#FFF1D6','#6B3300','#D97706','#EFC77A'],
+      'Resuelto': ['#DDF3E4','#0F5132','#1E9E57','#A6D9B9'],
+      'ENVIADA': ['#DDF3E4','#0F5132','#1E9E57','#A6D9B9'],
+      'PENDIENTE': ['#FFF1D6','#6B3300','#D97706','#EFC77A'],
+      'Activo': ['#DDF3E4','#0F5132','#1E9E57','#A6D9B9'],
+      'Inactivo': ['#EEF1F5','#334155','#94A3B8','#CBD5E1']
+    };
+    const badge = (k) => 'display:inline-flex;align-items:center;gap:6px;height:24px;box-sizing:border-box;border-radius:2px;padding:0 9px;font-size:12.5px;font-weight:700;line-height:1;white-space:nowrap;background:' + tone[k][0] + ';color:' + tone[k][1] + ';border:1px solid ' + tone[k][3] + ';';
+    const dot = (k) => 'width:7px;height:7px;border-radius:2px;flex:none;background:' + tone[k][2] + ';';
+    const s = this.state;
+    return {
+      total: s.users.length, activos: s.users.filter(u => u.activo).length, msg: s.msg, error: s.error, fn: s.fn, fe: s.fe, fp: s.fp, fr: s.fr,
+      onN: (e) => this.setState({ fn: e.target.value }), onE: (e) => this.setState({ fe: e.target.value }),
+      onP: (e) => this.setState({ fp: e.target.value }), onR: (e) => this.setState({ fr: e.target.value }),
+      crear: () => {
+        const n = s.fn.trim(), c = s.fe.trim().toLowerCase();
+        if (!n || !c || !s.fp) return this.setState({ error: 'Complete nombre, correo y contraseña.', msg: '' });
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c)) return this.setState({ error: 'El correo no tiene un formato válido.', msg: '' });
+        if (s.users.some(u => u.correo.toLowerCase() === c)) return this.setState({ error: 'Ya existe una cuenta con ese correo.', msg: '' });
+        this.setState({ users: s.users.concat([{ nombre: n, correo: c, rol: s.fr, activo: true }]), fn: '', fe: '', fp: '', error: '', msg: 'Usuario ' + n + ' creado con el rol ' + s.fr + '.' });
+      },
+      usuarios: s.users.map((u, i) => {
+        const est = u.activo ? 'Activo' : 'Inactivo';
+        return { nombre: u.nombre, correo: u.correo, estado: est, badge: badge(est), dot: dot(est),
+          rolSel: s.sel[u.correo] || u.rol,
+          onRol: (e) => this.setState({ sel: { ...s.sel, [u.correo]: e.target.value } }),
+          aplicar: () => {
+            const nuevo = s.sel[u.correo] || u.rol;
+            if (nuevo === u.rol) return this.setState({ error: '', msg: 'El rol de ' + u.nombre + ' no cambió.' });
+            if (u.propia) return this.setState({ msg: '', error: 'No puede quitarse a sí mismo el rol de administrador.', sel: { ...s.sel, [u.correo]: u.rol } });
+            this.setState({ error: '', msg: 'Rol de ' + u.nombre + ' actualizado a ' + nuevo + '. Rige desde su siguiente inicio de sesión.', users: s.users.map((x, j) => j === i ? { ...x, rol: nuevo } : x) });
+          },
+          accion: u.propia ? 'Su propia cuenta' : (u.activo ? 'Desactivar' : 'Activar'),
+          accStyle: u.propia ? 'color:#64748B;cursor:default;' : (u.activo ? 'color:#9A3412;' : ''),
+          toggle: () => { if (u.propia) return; this.setState({ error: '', msg: 'Cuenta de ' + u.nombre + (u.activo ? ' desactivada.' : ' activada.'), users: s.users.map((x, j) => j === i ? { ...x, activo: !x.activo } : x) }); }
+        };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

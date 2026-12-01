@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Inicio de sesión</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Nunito',system-ui,sans-serif;color:#1E293B}
+.t{font-family:'Bricolage Grotesque','Nunito',sans-serif}
+a{color:#0B4F9F}a:hover{color:#0A4285}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #F59E0B;outline-offset:2px}
+.tab,.act,.kpi,.row,button,a{transition:background-color .15s,border-color .15s,color .15s}
+.tab:hover{background:rgba(255,255,255,.14)}
+.act{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid transparent;border-radius:2px;font-weight:700;font-size:14px;text-decoration:none;color:#0B4F9F;white-space:nowrap;background:transparent;cursor:pointer;font-family:inherit}
+.act:hover{background:#EAF1FB;border-color:#B9CDE8;color:#0A4285}
+.kpi:hover{border-color:#0B4F9F}
+.row:hover{background:#F6F9FD}
+.h2::before{content:'';display:inline-block;width:4px;height:16px;background:#EE7621;border-radius:2px;margin-right:10px;vertical-align:-2px}
+.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</helmet>
+<div style="position:relative;min-height:780px;background:#F4F6F9;display:flex;flex-direction:column">
+  <main style="flex:1;display:flex;flex-wrap:wrap;min-height:780px">
+    <section aria-label="Sede municipal" style="position:relative;flex:1 1 560px;min-height:460px;overflow:hidden;background:#0A4285">
+      <img src="/img/sede-municipalidad.jpg" alt="Sede de la Municipalidad de Los Olivos" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center bottom">
+      <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,66,133,.94) 0%,rgba(10,66,133,.78) 32%,rgba(10,66,133,0) 60%)"></div>
+      <div style="position:relative;padding:56px 56px 0;max-width:660px;display:flex;flex-direction:column;gap:20px">
+        <div style="display:flex;align-items:center;gap:10px;font-size:17px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#FFFFFF"><span style="width:28px;height:4px;background:#EE7621"></span>Municipalidad Distrital de Los Olivos</div>
+        <h1 style="margin:0;font-family:'Bricolage Grotesque','Nunito',sans-serif;font-size:46px;line-height:1.02;font-weight:800;letter-spacing:-.03em;color:#0A4285font-size:60px;line-height:1;letter-spacing:-.035em;color:#FFFFFF">Sistema de Trámite Documentario</h1>
+        <p style="margin:0;font-size:19px;line-height:1.5;color:#FFFFFF;max-width:500px">Seguimiento de expedientes, avisos y plazos para el personal municipal.</p>
+      </div>
+    </section>
+    <section style="flex:1 1 480px;background:#F4F6F9;display:flex;align-items:center;justify-content:center;padding:48px 32px;box-sizing:border-box">
+      <div style="width:100%;max-width:420px;display:flex;flex-direction:column;gap:24px">
+        <div style="background:#FFFFFF;border:1px solid #D5DCE6;border-radius:2px;padding:36px 36px 28px;box-sizing:border-box;display:flex;flex-direction:column;gap:20px;box-shadow:0 1px 2px rgba(15,23,42,.06);border-top:4px solid #EE7621">
+          <div style="display:flex;justify-content:center"><img src="/img/logo-los-olivos-horizontal.png" alt="Municipalidad de Los Olivos" style="height:88px;width:auto"></div>
+          <h2 style="margin:0;font-family:'Bricolage Grotesque','Nunito',sans-serif;font-size:19px;font-weight:700;letter-spacing:-.01em;color:#0A4285font-size:24px;text-align:center">Ingresar al sistema</h2>
+          <sc-if value="{{aviso}}" hint-placeholder-val="{{ false }}"><div role="alert" style="display:flex;gap:10px;align-items:flex-start;background:#FFF1D6;border:1px solid #EFC77A;border-radius:2px;padding:11px 14px;font-size:14px;line-height:1.4;color:#6B3300"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true" style="flex:none"><rect x="3" y="3" width="18" height="18" fill="currentColor" fill-opacity=".16"/><path d="M12 7v5.5l3.5 2"/></svg><span>Su sesión expiró por inactividad. Vuelva a ingresar.</span></div></sc-if>
+          <form style="display:flex;flex-direction:column;gap:14px" onsubmit="return false">
+            <div style="display:flex;flex-direction:column;gap:6px"><label for="correo" style="font-size:13px;font-weight:700;color:#334155">Correo institucional</label><input id="correo" type="email" value="rosa@muni-losolivos.example" style="height:40px;border:1px solid #94A3B8;border-radius:2px;padding:0 12px;font-size:15px;font-family:inherit;box-sizing:border-box;width:100%;background:#FFFFFF;color:#1E293B"></div>
+            <div style="display:flex;flex-direction:column;gap:6px"><label for="clave" style="font-size:13px;font-weight:700;color:#334155">Contraseña</label><input id="clave" type="password" value="••••••••••" style="height:40px;border:1px solid #94A3B8;border-radius:2px;padding:0 12px;font-size:15px;font-family:inherit;box-sizing:border-box;width:100%;background:#FFFFFF;color:#1E293B"></div>
+            <a href="Expedientes.dc.html" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:2px;font-size:15px;font-weight:700;text-decoration:none;box-sizing:border-box;cursor:pointer;font-family:inherit;white-space:nowrap;background:#0B4F9F;color:#FFFFFF;border:1px solid #0B4F9F;height:44px;width:100%;margin-top:4px;color:#FFFFFF"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true" style="flex:none"><rect x="4.5" y="10.5" width="15" height="10" fill="currentColor" fill-opacity=".16"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>Ingresar</a>
+          </form>
+          <p style="margin:0;font-size:13px;color:#475569;line-height:1.5;text-align:center">¿No recuerda su contraseña? Pídala al administrador del sistema.</p>
+        </div>
+        <ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px">
+          <li style="display:flex;gap:12px;align-items:center"><span style="width:36px;height:36px;background:#0B4F9F;color:#FFFFFF;display:flex;align-items:center;justify-content:center;flex:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true" style="flex:none"><path d="M3 12h12"/><path d="M11 7l5 5-5 5"/><path d="M20.5 4v16"/></svg></span><span style="font-size:15px;font-weight:700;color:#334155">Derivar expedientes al área correcta</span></li>
+          <li style="display:flex;gap:12px;align-items:center"><span style="width:36px;height:36px;background:#0B4F9F;color:#FFFFFF;display:flex;align-items:center;justify-content:center;flex:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true" style="flex:none"><path d="M5.5 17.5V11a6.5 6.5 0 0 1 13 0v6.5l1.5 2H4z" fill="currentColor" fill-opacity=".16"/><path d="M9.5 21.5h5"/><path d="M12 2.5v2"/></svg></span><span style="font-size:15px;font-weight:700;color:#334155">Avisar al área destinataria, con reintentos</span></li>
+          <li style="display:flex;gap:12px;align-items:center"><span style="width:36px;height:36px;background:#0B4F9F;color:#FFFFFF;display:flex;align-items:center;justify-content:center;flex:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true" style="flex:none"><rect x="3" y="3" width="18" height="18" fill="currentColor" fill-opacity=".16"/><path d="M12 7v5.5l3.5 2"/></svg></span><span style="font-size:15px;font-weight:700;color:#334155">Controlar plazos: alerta a 3 días o menos</span></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+  
+  
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"aviso":{"editor":"boolean","default":false,"section":"Estado"},"$preview":{"width":1280,"height":780}}'>
+class Component extends DCLogic {
+  renderVals() { return { aviso: this.props.aviso ?? false }; }
+}
+</script>
+</body>
+</html>
