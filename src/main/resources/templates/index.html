@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SGTD - Expedientes</title><link rel="stylesheet" th:href="@{/estilo.css}"></head>
+<body>
+<header>
+  <div class="cabecera">
+    <div class="entidad">Municipalidad Distrital de Los Olivos</div>
+    <h1>SGTD · Sistema de Gestión de Trámite Documentario</h1>
+  </div>
+  <nav><a th:href="@{/}">Expedientes</a><a th:href="@{/notificaciones}">Notificaciones y alertas</a></nav>
+</header>
+<main>
+  <div class="msg ok" th:if="${ok}" th:text="${ok}"></div>
+  <div class="msg error" th:if="${error}" th:text="${error}"></div>
+  <h2>Expedientes</h2>
+  <div class="tabla"><table>
+    <tr><th>N.º</th><th>Asunto</th><th>Trámite</th><th>Estado</th><th>Área actual</th><th>Fecha límite</th><th></th></tr>
+    <tr th:each="e : ${expedientes}">
+      <td th:text="${e.numero}"></td>
+      <td th:text="${e.asunto}"></td>
+      <td th:text="${e.tipoTramite.nombre}"></td>
+      <td><span class="estado" th:attr="data-estado=${e.estado.nombre}" th:text="${e.estado.nombre}"></span></td>
+      <td th:text="${e.areaActual.nombre}"></td>
+      <td th:text="${@formato.fecha(e.calcularFechaLimite())}"
+          th:classappend="${e.calcularDiasRestantes(hoy) < 0} ? 'venc'"></td>
+      <td><a th:href="@{/expedientes/{n}(n=${e.numero})}">Ver / derivar</a></td>
+    </tr>
+  </table></div>
+</main>
+</body>
+</html>
