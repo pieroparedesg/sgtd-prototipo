@@ -62,7 +62,8 @@
         <dependency>
             <groupId>com.h2database</groupId>
             <artifactId>h2</artifactId>
-            <scope>test</scope>
+            <!-- runtime: base en memoria del perfil "demo" (despliegue sin MySQL) y de las pruebas -->
+            <scope>runtime</scope>
         </dependency>
     </dependencies>
 

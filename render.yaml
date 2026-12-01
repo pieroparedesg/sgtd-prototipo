@@ -1,0 +1,13 @@
+# Blueprint de Render: crea el servicio web a partir del Dockerfile.
+# En Render: New > Blueprint > elegir este repositorio.
+services:
+  - type: web
+    name: sgtd-prototipo
+    runtime: docker
+    plan: free
+    healthCheckPath: /login
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: demo
+      - key: IOT_TOKEN
+        generateValue: true

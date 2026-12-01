@@ -90,6 +90,18 @@ Las pruebas usan 1 minuto (`application-test.properties`).
   responde, la notificación, que ya estaba guardada como `PENDIENTE`, se reintenta hasta 3 veces cada 5 minutos.
   Al agotar los reintentos queda `FALLIDA` y visible en la pantalla de notificaciones.
 
+## Despliegue en la nube (Render)
+
+El prototipo es una aplicación Spring Boot: necesita un servidor Java encendido, por eso no funciona en Vercel (solo sirve páginas estáticas y funciones). Para publicarlo se usa Render con Docker:
+
+1. En [render.com](https://render.com), iniciar sesión con GitHub y elegir **New > Blueprint**; seleccionar este repositorio y la rama a desplegar. Render lee `render.yaml` y crea el servicio web a partir del `Dockerfile`.
+   - Alternativa sin Blueprint: **New > Web Service**, elegir el repositorio, *Runtime: Docker*, plan *Free* y la variable de entorno `SPRING_PROFILES_ACTIVE=demo`.
+2. La primera construcción tarda de 5 a 10 minutos. Al terminar, Render muestra la dirección pública (`https://<nombre>.onrender.com`).
+
+El perfil `demo` (`application-demo.properties`) usa H2 en memoria: cada vez que el servicio arranca se cargan los datos de ejemplo y los cambios no se conservan. Los usuarios son los mismos de la sección de inicio de sesión. En el plan gratuito el servicio se suspende tras 15 minutos sin visitas y la primera carga posterior tarda entre 30 y 60 segundos.
+
+Para conservar los datos se puede usar MySQL en la nube sin cambiar código: quitar `SPRING_PROFILES_ACTIVE=demo` y definir en Render `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` y `DB_PASSWORD`.
+
 ## Pruebas y cobertura
 ```bash
 mvn test
