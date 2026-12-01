@@ -1,6 +1,7 @@
 package pe.edu.unmsm.sgtd.web;
 
 import pe.edu.unmsm.sgtd.repositorio.IRepositorioUsuarios;
+import jakarta.servlet.http.Cookie;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -12,6 +13,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.session.InvalidSessionStrategy;
 
 /**
  * RF13/RF14/RNF03: inicio de sesión por formulario con las cuentas de la tabla usuario.
@@ -24,6 +26,7 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SeguridadConfig {
     public static final String MESA_PARTES = "MESA_PARTES";
     public static final String ADMIN = "ADMIN";
+    private static final String COOKIE_SESION = "JSESSIONID";
 
     /** API del dispositivo IoT: sin sesión, sin login y sin CSRF (la autenticación la hace IoTController con el token). */
     @Bean
@@ -45,9 +48,28 @@ public class SeguridadConfig {
                         .requestMatchers(HttpMethod.POST, "/**").hasRole(MESA_PARTES)
                         .anyRequest().authenticated())
                 .formLogin(f -> f.loginPage("/login"))
-                .logout(l -> l.logoutSuccessUrl("/login?logout"))
-                .sessionManagement(s -> s.invalidSessionUrl("/login?expirada"));
+                .logout(l -> l.logoutSuccessUrl("/login?logout").deleteCookies(COOKIE_SESION))
+                .sessionManagement(s -> s.invalidSessionStrategy(sesionInvalida()));
         return http.build();
+    }
+
+    /**
+     * Petición con el id de una sesión que ya no existe. Se borra esa cookie para que el aviso aparezca una sola vez:
+     * en el login se continúa a la misma dirección (sin aviso, o con el de cierre de sesión o error) y en cualquier
+     * otra pantalla se va a /login?expirada ("Su sesión expiró por inactividad").
+     */
+    private static InvalidSessionStrategy sesionInvalida() {
+        return (request, response) -> {
+            Cookie vieja = new Cookie(COOKIE_SESION, "");
+            vieja.setMaxAge(0);
+            vieja.setPath(request.getContextPath().isEmpty() ? "/" : request.getContextPath());
+            response.addCookie(vieja);
+            String login = request.getContextPath() + "/login";
+            if (request.getRequestURI().equals(login))
+                response.sendRedirect(login + (request.getQueryString() == null ? "" : "?" + request.getQueryString()));
+            else
+                response.sendRedirect(login + "?expirada");
+        };
     }
 
     @Bean PasswordEncoder passwordEncoder() { return new BCryptPasswordEncoder(); }

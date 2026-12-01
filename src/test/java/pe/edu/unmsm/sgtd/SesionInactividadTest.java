@@ -24,7 +24,9 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -88,5 +90,29 @@ class SesionInactividadTest {
                 .andExpect(status().isOk()).andReturn();
         assertNull(r.getRequest().getSession(false));
         mvc.perform(get("/api/iot/led").with(sesionExpirada(s))).andExpect(status().isUnauthorized());
+    }
+
+    @Test @DisplayName("SI05 El aviso de expiración solo sale tras una expiración real, no por una cookie vieja en /login")
+    void avisoSoloTrasExpiracion() throws Exception {
+        MockHttpSession s = iniciarSesion();
+        s.invalidate();
+        // Entrar a /login con una cookie de sesión vencida: se limpia la cookie y se queda en /login (con su mismo aviso, si lo tenía)
+        mvc.perform(get("/login").with(sesionExpirada(s)))
+                .andExpect(redirectedUrl("/login")).andExpect(cookie().maxAge("JSESSIONID", 0));
+        mvc.perform(get("/login?logout").with(sesionExpirada(s))).andExpect(redirectedUrl("/login?logout"));
+        // /login normal: sin aviso; con ?expirada: con aviso
+        mvc.perform(get("/login")).andExpect(status().isOk()).andExpect(content().string(not(containsString("Su sesión expiró por inactividad"))));
+        mvc.perform(get("/login").param("expirada", "")).andExpect(content().string(containsString("Su sesión expiró por inactividad")));
+        // En otra pantalla, la sesión vencida sí lleva a /login?expirada y limpia la cookie
+        mvc.perform(get("/").with(sesionExpirada(s))).andExpect(redirectedUrl("/login?expirada")).andExpect(cookie().maxAge("JSESSIONID", 0));
+    }
+
+    @Test @DisplayName("SI06 La cabecera expone los minutos de la propiedad al contador; el login no muestra contador")
+    void contadorUsaLaPropiedad() throws Exception {
+        MockHttpSession s = iniciarSesion();
+        mvc.perform(get("/").session(s)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("id=\"sesion\"")))
+                .andExpect(content().string(containsString("data-minutos=\"" + minutosConfigurados + "\"")));
+        mvc.perform(get("/login")).andExpect(content().string(not(containsString("id=\"sesion\""))));
     }
 }
